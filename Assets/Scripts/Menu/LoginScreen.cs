@@ -24,12 +24,57 @@ public class LoginScreen : MonoBehaviour
         signUp.onClick.AddListener(() => Submit(true));
         username.onSubmit.AddListener(_ => { if (password.text.Length == 0) { password.Select(); password.ActivateInputField(); } else Submit(false); });
         password.onSubmit.AddListener(_ => Submit(false));
+        MakeRemember();
         Show();
 #if DEVELOPMENT_BUILD
         var args = Environment.GetCommandLineArgs();
         int i = Array.IndexOf(args, "-signin");
-        if (i >= 0 && i + 2 < args.Length && !AccountService.SignedIn) { username.text = args[i + 1]; password.text = args[i + 2]; Submit(false); }
+        if (i >= 0 && i + 2 < args.Length && !AccountService.SignedIn) { username.text = args[i + 1]; password.text = args[i + 2]; Submit(false); return; }
 #endif
+        if (!AccountService.SignedIn) AutoSignIn();
+    }
+
+    async void AutoSignIn()
+    {
+        SetBusy(true);
+        status.text = "Signing in...";
+        bool ok = await AccountService.Resume();
+        status.text = "";
+        SetBusy(false);
+        if (ok && this) StartCoroutine(Boot());
+    }
+
+    void MakeRemember()
+    {
+        var rt = new GameObject("RememberMe", typeof(RectTransform)).GetComponent<RectTransform>();
+        rt.SetParent(signInPanel.transform, false);
+        rt.anchoredPosition = new Vector2(0f, -10f);
+        rt.sizeDelta = new Vector2(380f, 24f);
+
+        var box = new GameObject("Box", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+        box.transform.SetParent(rt, false);
+        box.rectTransform.anchoredPosition = new Vector2(-180f, 0f);
+        box.rectTransform.sizeDelta = new Vector2(20f, 20f);
+        box.color = new Color(Cyan.r, Cyan.g, Cyan.b, 0.2f);
+        box.gameObject.AddComponent<Outline>().effectColor = Cyan;
+
+        var check = new GameObject("Check", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+        check.transform.SetParent(box.transform, false);
+        check.rectTransform.sizeDelta = new Vector2(12f, 12f);
+        check.color = Cyan;
+        check.raycastTarget = false;
+
+        var label = Label(rt, new Vector2(16f, 0f), TextAnchor.MiddleLeft);
+        label.rectTransform.sizeDelta = new Vector2(348f, 24f);
+        label.fontSize = 16;
+        label.text = "REMEMBER ME";
+        label.raycastTarget = true;
+
+        var toggle = rt.gameObject.AddComponent<Toggle>();
+        toggle.targetGraphic = box;
+        toggle.graphic = check;
+        toggle.isOn = AccountService.Remember;
+        toggle.onValueChanged.AddListener(on => AccountService.Remember = on);
     }
 
     async void Submit(bool isNew)

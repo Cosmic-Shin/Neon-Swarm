@@ -13,10 +13,10 @@ MonoBehaviour:
   m_Name: AG_E3_RapidUnload
   m_EditorClassIdentifier: Assembly-CSharp::ResearchData
   id: AG_E3
-  displayName: Rapid Unload
+  displayName: Automated Offload
   faction: 1
-  description: "Refinery unload 2 s \u2192 1 s, +10% credits per load."
-  icon: {fileID: 21300000, guid: a6b7ec6f70b492644bddf4e522031f46, type: 3}
+  description: Collectors unload twice as fast; Refineries pay +10% per load.
+  icon: {fileID: 21300000, guid: 645c17455b28ae44a809d50067401cc3, type: 3}
   branch: 0
   tier: 2
   cost: 1000

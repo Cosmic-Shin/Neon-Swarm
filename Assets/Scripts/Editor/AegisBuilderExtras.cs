@@ -46,6 +46,65 @@ public static partial class AegisBuilder
         { "X3_HiveMindUplink", "Orbital Uplink" }, { "E2_OverclockedDrills", "Hardened Drill Heads" },
     };
 
+    // The Aegis tree keeps the Hive tree's slots (id, branch, tier, cost, prerequisites) but gets its own
+    // names and text. Breaker (Charge) and Hailstorm (Overheat) get those abilities from UnitData.ability at runtime;
+    // no Aegis unit has Brood, so the brood upgrade became Field Command Uplink.
+    [MenuItem("Tools/GD5/Aegis/Retune Research Tree")]
+    public static void RetuneResearch()
+    {
+        var units = AssetDatabase.FindAssets("t:UnitData").Select(g => AssetDatabase.LoadAssetAtPath<UnitData>(AssetDatabase.GUIDToAssetPath(g)))
+            .Where(u => u != null && u.faction == FactionId.Aegis).ToList();
+        var blds = AssetDatabase.FindAssets("t:BuildingData").Select(g => AssetDatabase.LoadAssetAtPath<BuildingData>(AssetDatabase.GUIDToAssetPath(g)))
+            .Where(b => b != null && b.faction == FactionId.Aegis).ToList();
+        UnitData[] U(params string[] n) => n.Select(x => units.FirstOrDefault(u => u.displayName == x) ?? throw new System.Exception("[GD5] no Aegis unit " + x)).ToArray();
+        BuildingData[] B(params string[] n) => n.Select(x => blds.FirstOrDefault(b => b.displayName == x) ?? throw new System.Exception("[GD5] no Aegis building " + x)).ToArray();
+        StatMod Mod(Stat s, float pct, float flat = 0f, UnitData[] u = null, BuildingData[] b = null, UnitData.Role[] roles = null, bool defenses = false) =>
+            new() { stat = s, percent = pct, flat = flat, units = u ?? new UnitData[0], buildings = b ?? new BuildingData[0], roles = roles ?? new UnitData.Role[0], defenses = defenses };
+        var R = new[] { UnitData.Role.Scout, UnitData.Role.Infantry };
+
+        var tree = new Dictionary<string, (string name, string desc, StatMod[] fx)>
+        {
+            ["E1_ReinforcedCargoPods"] = ("Armoured Cargo Bays", "Collector cargo capacity +50%.", new[] { Mod(Stat.HarvestCapacity, 0.5f, u: U("Collector")) }),
+            ["E2_OverclockedDrills"] = ("Hardened Drill Heads", "Collector mining rate +30%.", new[] { Mod(Stat.HarvestRate, 0.3f, u: U("Collector")) }),
+            ["E3_RapidUnload"] = ("Automated Offload", "Collectors unload twice as fast; Refineries pay +10% per load.",
+                new[] { Mod(Stat.UnloadTime, -0.5f, u: U("Collector")), Mod(Stat.RefineryCredits, 0.1f, b: B("Refinery")) }),
+            ["A1_HardenedRounds"] = ("Tungsten Rounds", "Scout and infantry damage +15%.", new[] { Mod(Stat.Damage, 0.15f, roles: R) }),
+            ["A2_ServoLegs"] = ("Exo-Frame Servos", "Scout and infantry move speed +10%.", new[] { Mod(Stat.MoveSpeed, 0.1f, roles: R) }),
+            ["A3_RailCoilFocus"] = ("Rail Optics", "Marksman and Rail Battery range +20%.", new[] { Mod(Stat.Range, 0.2f, u: U("Marksman"), b: B("Rail Battery")) }),
+            ["A4_NetrunnerProtocols"] = ("Suppression Protocols", "Override stuns last +3 s; Cadet fire rate +33%.",
+                new[] { Mod(Stat.StunTime, 0f, 3f, u: U("Override")), Mod(Stat.FireRate, 0.333f, u: U("Cadet")) }),
+            ["H1_CompositePlating"] = ("Composite Plating", "Heavy unit max HP +20%.", new[] { Mod(Stat.MaxHealth, 0.2f, roles: new[] { UnitData.Role.Heavy }) }),
+            ["H2_ExtendedDrum"] = ("Autoloaders", "Lancer fire rate +20%; Breaker charge cooldown -30%.",
+                new[] { Mod(Stat.FireRate, 0.2f, u: U("Lancer")), Mod(Stat.AbilityCooldown, -0.3f, u: U("Breaker")) }),
+            ["H3_LongRangeShells"] = ("Long-Range Shells", "Bastion range +25%; Suppressor blast radius +20%.",
+                new[] { Mod(Stat.Range, 0.25f, u: U("Bastion")), Mod(Stat.Splash, 0.2f, u: U("Suppressor")) }),
+            ["S1_NanoWelders"] = ("Nano-Welders", "Technician and Medic Drone repair rate +30%.", new[] { Mod(Stat.RepairRate, 0.3f, u: U("Technician", "Medic Drone")) }),
+            ["S2_SignalBoost"] = ("Signal Boost", "Watcher and Spotter sight +40%; Warden nets also stun for 1 s.",
+                new[] { Mod(Stat.Sight, 0.4f, u: U("Watcher", "Spotter")), Mod(Stat.StunTime, 0f, 1f, u: U("Warden")) }),
+            ["D1_TargetingArrays"] = ("Targeting Arrays", "All defensive structures +15% range.", new[] { Mod(Stat.Range, 0.15f, defenses: true) }),
+            ["D2_ShieldCapacitors"] = ("Shield Capacitors", "Paladin and Pulse Wall max HP +40%.", new[] { Mod(Stat.MaxHealth, 0.4f, u: U("Paladin"), b: B("Pulse Wall")) }),
+            ["X1_BroodChamber"] = ("Field Command Uplink", "Elite units max HP +20% and sight +20%.",
+                new[] { Mod(Stat.MaxHealth, 0.2f, roles: new[] { UnitData.Role.Elite }), Mod(Stat.Sight, 0.2f, roles: new[] { UnitData.Role.Elite }) }),
+            ["X2_LiquidCooling"] = ("Liquid Cooling", "Hailstorm overheats 40% slower; bursts last +2 s.",
+                new[] { Mod(Stat.OverheatRate, -0.4f, u: U("Hailstorm")), Mod(Stat.BurstTime, 0f, 2f, u: U("Hailstorm")) }),
+            ["X3_HiveMindUplink"] = ("Orbital Uplink", "Override range +30%; Sensor Array sight +25%.",
+                new[] { Mod(Stat.Range, 0.3f, u: U("Override")), Mod(Stat.Sight, 0.25f, b: B("Sensor Array")) }),
+        };
+
+        foreach (var g in AssetDatabase.FindAssets("t:ResearchData", new[] { ResearchDir }))
+        {
+            var r = AssetDatabase.LoadAssetAtPath<ResearchData>(AssetDatabase.GUIDToAssetPath(g));
+            if (r == null || !tree.TryGetValue(r.name.Replace("AG_", ""), out var t)) { Debug.LogWarning("[GD5] no Aegis research entry for " + r?.name); continue; }
+            r.displayName = t.name;
+            r.description = t.desc;
+            r.effects = t.fx;
+            r.icon = ResearchIcon(r.branch) ?? r.icon;
+            EditorUtility.SetDirty(r);
+        }
+        AssetDatabase.SaveAssets();
+        Debug.Log("[GD5] Aegis research tree retuned");
+    }
+
     static void MoveOldData()
     {
         foreach (var (from, to) in new[] { ("Assets/Data/Aegis/Units", UnitDataDir), ("Assets/Data/Aegis/Buildings", BuildingDataDir) })
@@ -562,6 +621,17 @@ public static partial class AegisBuilder
         return map;
     }
 
+    // Aegis research shows an Aegis unit/building per branch instead of the copied Hive icon
+    public static Sprite ResearchIcon(ResearchData.Branch branch) => AssetDatabase.LoadAssetAtPath<Sprite>("Assets/CyberpunkRTS/Icons/Aegis/" + branch switch
+    {
+        ResearchData.Branch.Econ => "icon_unit_Collector",
+        ResearchData.Branch.Assault => "icon_unit_Enforcer",
+        ResearchData.Branch.Heavy => "icon_unit_Lancer",
+        ResearchData.Branch.Support => "icon_unit_MedicDrone",
+        ResearchData.Branch.Defense => "icon_building_SentinelTurret",
+        _ => "icon_unit_Colossus",
+    } + ".png");
+
     static Dictionary<string, ResearchData[]> MakeResearch(Dictionary<string, UnitData> units, Dictionary<string, BuildingData> buildings)
     {
         Folder(ResearchDir);
@@ -579,6 +649,7 @@ public static partial class AegisBuilder
             r.faction = FactionId.Aegis;
             if (ResearchNames.TryGetValue(h.name, out var n)) r.displayName = n;
             if (!string.IsNullOrEmpty(r.description)) r.description = r.description.Replace("Core Nexus", "Command Spire").Replace("Hive", "Aegis");
+            r.icon = ResearchIcon(r.branch) ?? r.icon;
             if (r.effects != null)
                 foreach (var e in r.effects)
                 {
@@ -591,6 +662,7 @@ public static partial class AegisBuilder
             made[h] = r;
         }
         foreach (var (h, r) in made) { r.requires = h.requires != null && made.TryGetValue(h.requires, out var req) ? req : null; EditorUtility.SetDirty(r); }
+        RetuneResearch();
         var all = made.Values.ToArray();
         return new Dictionary<string, ResearchData[]>
         {

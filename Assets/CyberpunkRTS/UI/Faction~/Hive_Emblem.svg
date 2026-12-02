@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512"><defs>
+<radialGradient id="pl" cx="0.5" cy="0.45" r="0.6"><stop offset="0" stop-color="#0E1622"/><stop offset="1" stop-color="#05080E"/></radialGradient>
+<linearGradient id="cy" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3FF2E4"/><stop offset="1" stop-color="#00C9BA"/></linearGradient>
+<filter id="g" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="5" result="b"/><feComponentTransfer in="b" result="b2"><feFuncA type="linear" slope="0.3"/></feComponentTransfer><feMerge><feMergeNode in="b2"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<g filter="url(#g)">
+ <path d="M492.0,256.0 L374.0,460.4 L138.0,460.4 L20.0,256.0 L138.0,51.6 L374.0,51.6 Z M446.0,256.0 L351.0,420.5 L161.0,420.5 L66.0,256.0 L161.0,91.5 L351.0,91.5 Z" fill="url(#cy)" fill-rule="evenodd"/>
+ <polygon points="314.8,306.1 399.5,351.5 410.5,332.5 328.8,281.9" fill="url(#cy)"/><polygon points="242.0,332.0 245.0,428.0 267.0,428.0 270.0,332.0" fill="url(#cy)"/><polygon points="183.2,281.9 101.5,332.5 112.5,351.5 197.2,306.1" fill="url(#cy)"/><polygon points="197.2,205.9 112.5,160.5 101.5,179.5 183.2,230.1" fill="url(#cy)"/><polygon points="270.0,180.0 267.0,84.0 245.0,84.0 242.0,180.0" fill="url(#cy)"/><polygon points="328.8,230.1 410.5,179.5 399.5,160.5 314.8,205.9" fill="url(#cy)"/>
+ <polygon points="316.0,256.0 286.0,308.0 226.0,308.0 196.0,256.0 226.0,204.0 286.0,204.0" fill="url(#cy)"/>
+</g>
+<polygon points="278.0,256.0 267.0,275.1 245.0,275.1 234.0,256.0 245.0,236.9 267.0,236.9" fill="#05080E"/>
+</svg>

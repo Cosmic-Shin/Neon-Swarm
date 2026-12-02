@@ -150,7 +150,7 @@ public class RoomService : MonoBehaviour
     {
         if (!IsHost || RoomState.Instance == null || RoomState.Instance.TooManyPlayers) return;
         int index = UnityEngine.SceneManagement.SceneUtility.GetBuildIndexByScenePath(GameMaps.PathOf(RoomState.Instance.MapInfo));
-        Runner.SessionInfo.UpdateCustomProperties(new Dictionary<string, SessionProperty> { { "host", HostOf(Runner.SessionInfo) ?? AccountService.Username ?? "Player" }, { "live", 1 }, { "scene", index } });
+        Runner.SessionInfo.UpdateCustomProperties(new Dictionary<string, SessionProperty> { { "host", HostOf(Runner.SessionInfo) ?? AccountService.Name ?? "Player" }, { "live", 1 }, { "scene", index } });
         Runner.LoadScene(SceneRef.FromIndex(index));
     }
 
@@ -184,7 +184,7 @@ public class RoomService : MonoBehaviour
             PlayerCount = MaxPlayers + MaxSpectators,
             EnableClientSessionCreation = create,
             IsVisible = visible,
-            SessionProperties = new System.Collections.Generic.Dictionary<string, SessionProperty> { { "host", AccountService.Username ?? "Player" }, { "live", 0 }, { "scene", -1 } },
+            SessionProperties = new System.Collections.Generic.Dictionary<string, SessionProperty> { { "host", AccountService.Name ?? "Player" }, { "live", 0 }, { "scene", -1 } },
             SceneManager = Runner.GetComponent<NetworkSceneManagerDefault>(),
             CustomPhotonAppSettings = region == null ? null : InRegion(region),
         });

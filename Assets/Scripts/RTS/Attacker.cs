@@ -77,8 +77,44 @@ public class Attacker : MonoBehaviour
     public float LastShot { get; private set; } = -99f;
     float range = -1f;
     float Range => range >= 0f ? range : range = Stats.Value(Stat.Range, data.range, this);
-    void OnEnable() => Stats.Changed += ForgetRange;
-    void OnDisable() => Stats.Changed -= ForgetRange;
+    void OnEnable() { Stats.Changed += ForgetRange; All.Add(this); }
+    void OnDisable() { Stats.Changed -= ForgetRange; All.Remove(this); }
+    static readonly System.Collections.Generic.List<Attacker> All = new();
+
+    // Idle units guard the spot they stand on: they engage anything within GuardRadius, give up once the
+    // fight drifts too far from that spot, and walk back afterwards. Hits on a unit or building pull in
+    // idle units of the same side nearby (HelpRadius, bigger for buildings).
+    const float GuardRadius = 28f, HelpUnit = 30f, HelpBuilding = 55f;
+    Vector3? home;
+    float leash;
+    bool returning;
+    bool IsCreep => self.team == Creep.Team;   // creeps keep their own guard/return logic
+    float IdleRadius => hold ? Range : IsCreep ? Range + aggroExtra : Mathf.Max(Range + aggroExtra, GuardRadius);
+
+    void Engage(Health t, float leashFromHome)
+    {
+        target = t;
+        returning = false;
+        if (attackMove != null || IsCreep) return;
+        home ??= transform.position;
+        leash = Mathf.Max(leash, leashFromHome);
+    }
+
+    public static void CallForHelp(Health victim, Health from)
+    {
+        if (from == null || victim.team == Creep.Team || Time.time < victim.helpCalledAt) return;
+        victim.helpCalledAt = Time.time + 0.5f;
+        float r = victim.TryGetComponent(out Structure _) ? HelpBuilding : HelpUnit;
+        Vector3 at = victim.transform.position;
+        foreach (var a in All)
+        {
+            if (a.self.team != victim.team || a.self == victim || a.hold || a.target != null || a.attackMove != null
+                || a.data.damage <= 0f || !a.agent.enabled || a.unit.IsStunned || (a.IsMoving() && !a.returning) || !a.CanHit(from)) continue;
+            Vector3 d = a.transform.position - at;
+            if (d.x * d.x + d.z * d.z > r * r || from.CloakedFrom(a.transform.position)) continue;
+            a.Engage(from, r + a.Range + a.leashExtra);
+        }
+    }
     void ForgetRange() => range = -1f;
 
     const float ScanEvery = 0.25f;
@@ -91,7 +127,7 @@ public class Attacker : MonoBehaviour
     }
     public void Attack(Health t) { Stop(); if (!CanHit(t)) return; target = t; ordered = true; }
     public bool CanHit(Health h) => Flyer.IsAir(h) ? data.hitsAir : data.hitsGround;
-    public void Stop() { target = null; ordered = false; attackMove = null; hold = false; }
+    public void Stop() { target = null; ordered = false; attackMove = null; hold = false; home = null; leash = 0f; returning = false; }
     public void Hold() { Stop(); hold = true; if (agent.isOnNavMesh) agent.ResetPath(); }
 
     public void AttackMove(Vector3 to)
@@ -104,8 +140,12 @@ public class Attacker : MonoBehaviour
 
     public void Retaliate(Health from)
     {
-        if (target == null && (attackMove != null || !IsMoving()) && !Net.Allied(from.team, self.team) && CanHit(from)) target = from;
+        if (target == null && (attackMove != null || returning || !IsMoving()) && !Net.Allied(from.team, self.team) && CanHit(from))
+            Engage(from, GuardRadius + Range + leashExtra);
     }
+
+    // an unordered chase ends: stop where we are so the next scan (or the walk home) starts right away
+    void DropTarget() { target = null; if (!ordered && home != null && agent.isOnNavMesh) agent.ResetPath(); }
 
     bool IsMoving() => agent.enabled && (agent.pathPending || (agent.hasPath && agent.remainingDistance > agent.stoppingDistance + 0.5f));
 
@@ -114,7 +154,7 @@ public class Attacker : MonoBehaviour
         if (!agent.enabled || data.damage <= 0f) return;
 
         if (unit.IsStunned) return;
-        if (target != null && (target.IsDead || !target.isActiveAndEnabled || target.CloakedFrom(transform.position))) target = null;
+        if (target != null && (target.IsDead || !target.isActiveAndEnabled || target.CloakedFrom(transform.position))) DropTarget();
         if (target == null)
         {
             if (ordered) { ordered = false; if (agent.isOnNavMesh) agent.ResetPath(); }
@@ -131,9 +171,23 @@ public class Attacker : MonoBehaviour
             }
             else
             {
-                if (IsMoving()) return;
-                target = Scan(hold ? Range : Range + aggroExtra);
-                if (target == null) return;
+                if (IsMoving() && !returning) return;
+                bool scanned = Time.time >= nextScan;
+                var found = Scan(IdleRadius);
+                if (found != null && home is Vector3 hm && (AimPoint(found, hm) - hm).sqrMagnitude > leash * leash) found = null;   // past the leash: let it go
+                if (found != null) Engage(found, GuardRadius + Range + leashExtra);
+                else
+                {
+                    // fight over (a real scan found nothing): walk back to the guard spot, scanning on the way
+                    // (home is kept until we arrive, so a fight on the way back still returns to the original spot)
+                    if (home is Vector3 back && scanned && !IsMoving())
+                    {
+                        bool arrived = (transform.position - back).sqrMagnitude <= 9f;
+                        if (arrived || returning || !agent.isOnNavMesh) { home = null; leash = 0f; returning = false; }   // home, or the walk got stuck
+                        else { agent.SetDestination(back); returning = true; }
+                    }
+                    return;
+                }
             }
         }
 
@@ -145,7 +199,9 @@ public class Attacker : MonoBehaviour
         if (dist > Range)
         {
             if (hold && !ordered) { target = null; return; }
-            if (!ordered && dist > Range + leashExtra) { target = null; return; }
+            if (!ordered && (home is Vector3 h
+                    ? (aim - h).sqrMagnitude > leash * leash      // guarding: chase while the enemy is near the guard spot
+                    : dist > Range + leashExtra)) { DropTarget(); return; }
             if (agent.isOnNavMesh) agent.SetDestination(aim);
             return;
         }

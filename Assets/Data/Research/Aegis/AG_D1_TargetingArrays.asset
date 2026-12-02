@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Targeting Arrays
   faction: 1
   description: All defensive structures +15% range.
-  icon: {fileID: 21300000, guid: 2d65808e37d87834c9bca48458fed1e8, type: 3}
+  icon: {fileID: 21300000, guid: d2ec5f6719c0a6f4c8818c7c5572c846, type: 3}
   branch: 4
   tier: 1
   cost: 800

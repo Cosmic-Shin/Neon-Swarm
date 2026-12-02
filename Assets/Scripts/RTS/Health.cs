@@ -102,6 +102,7 @@ public class Health : MonoBehaviour
     }
 
     public static System.Func<Health, float, Health, bool> RemoteDamage;
+    [System.NonSerialized] public float helpCalledAt;
 
     public void TakeDamage(float amount, Health from = null)
     {
@@ -112,6 +113,7 @@ public class Health : MonoBehaviour
         current = Mathf.Max(0f, current - amount);
         Minimap.Fight(transform.position, Net.Allied(team, 0));
         if (team == 0 && from != null && !Net.Allied(from.team, team)) Alerts.Attacked(this);
+        if (from != null && !Net.Allied(from.team, team)) Attacker.CallForHelp(this, from);
         if (IsDead) { Die(from); return; }
         Sfx.At(Snd.Hit, transform.position, 0.22f);
         if (scenery && Juice.Seen(transform.position))

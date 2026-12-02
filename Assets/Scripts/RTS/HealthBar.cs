@@ -31,7 +31,8 @@ public class HealthBar : MonoBehaviour
 
     void LateUpdate()
     {
-        bool show = (unit != null && unit.IsSelected) || (structure != null && structure.IsSelected) || health.IsDamaged;
+        bool selected = (unit != null && unit.IsSelected) || (structure != null && structure.IsSelected);
+        bool show = GameSettings.HealthBars switch { 0 => true, 2 => selected, _ => selected || health.IsDamaged };
         back.enabled = fill.enabled = trail.enabled = show;
         float f = health.Fraction;
         if (f < lastF) drainAt = Time.time + 0.35f;

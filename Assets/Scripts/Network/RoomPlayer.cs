@@ -20,7 +20,7 @@ public class RoomPlayer : NetworkBehaviour
         Runner.MakeDontDestroyOnLoad(gameObject);
         if (HasStateAuthority)
         {
-            Username = AccountService.Username ?? "Player";
+            Username = AccountService.Name ?? "Player";
             PlayerId = AccountService.SignedIn ? AccountService.PlayerId : "";
         }
     }

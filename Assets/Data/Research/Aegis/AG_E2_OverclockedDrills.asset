@@ -15,8 +15,8 @@ MonoBehaviour:
   id: AG_E2
   displayName: Hardened Drill Heads
   faction: 1
-  description: Harvest rate +30%.
-  icon: {fileID: 21300000, guid: a6b7ec6f70b492644bddf4e522031f46, type: 3}
+  description: Collector mining rate +30%.
+  icon: {fileID: 21300000, guid: 645c17455b28ae44a809d50067401cc3, type: 3}
   branch: 0
   tier: 1
   cost: 800

@@ -29,7 +29,7 @@ public class LobbyMenu : MonoBehaviour
 
     void OnEnable()
     {
-        welcome.text = "WELCOME, " + AccountService.Username?.ToUpper();
+        welcome.text = "WELCOME, " + AccountService.Name?.ToUpper();
         status.text = "";
         continueButton.interactable = SaveSystem.HasAnySave;
         if (extras != null) extras.gameObject.SetActive(true);

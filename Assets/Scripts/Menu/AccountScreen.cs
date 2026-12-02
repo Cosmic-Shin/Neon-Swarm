@@ -68,12 +68,43 @@ public class AccountScreen : MonoBehaviour
         screen.ShowOther(playerId, name);
     }
 
+    Button friendButton;
+
+    // Leaderboard / friend profile: add them, or show where things stand
+    void SetFriendButton(string playerId)
+    {
+        bool Has(System.Collections.Generic.IReadOnlyList<Unity.Services.Friends.Models.Relationship> list) { foreach (var r in list) if (r.Member.Id == playerId) return true; return false; }
+        var label = friendButton.GetComponentInChildren<Text>();
+        bool me = playerId == AccountService.PlayerId;
+        friendButton.gameObject.SetActive(!me);
+        string state = !FriendsHub.Ready ? "FRIENDS OFFLINE" : Has(FriendsHub.Friends) ? "ALREADY FRIENDS" : Has(FriendsHub.Outgoing) ? "REQUEST SENT"
+            : Has(FriendsHub.Blocked) ? "BLOCKED" : Has(FriendsHub.Incoming) ? "ACCEPT REQUEST" : "ADD FRIEND";
+        label.text = state;
+        friendButton.interactable = state is "ADD FRIEND" or "ACCEPT REQUEST";
+    }
+
+    async void AddFriend(string playerId)
+    {
+        friendButton.interactable = false;
+        friendButton.GetComponentInChildren<Text>().text = "SENDING...";
+        string error = await FriendsHub.AddById(playerId);
+        if (this == null) return;
+        if (error != null) { note.text = error; friendButton.interactable = true; friendButton.GetComponentInChildren<Text>().text = "ADD FRIEND"; return; }
+        Sfx.Play(Snd.Info);
+        note.text = "Friend request sent. They show up in FRIENDS once they accept.";
+        SetFriendButton(playerId);
+    }
+
     async void ShowOther(string playerId, string name)
     {
         Build();
+        friendButton = SettingsPanel.Button(transform, "ADD FRIEND", new Vector2(0f, -350f), new Vector2(360f, 64f));
+        HoloSkin.Button(friendButton, HoloUI.ButtonStyle.Gold);
+        friendButton.onClick.AddListener(() => AddFriend(playerId));
+        SetFriendButton(playerId);
         nameText.text = (name ?? "PLAYER").ToUpper();
         idText.text = "PLAYER ID  " + playerId;
-        memberSince = "Friend";
+        memberSince = friendButton.GetComponentInChildren<Text>().text == "ALREADY FRIENDS" ? "Friend" : "Player";
         noMatches.text = "No matches yet.";
         note.text = "Loading stats...";
         shown = new PlayerProfile();
@@ -88,7 +119,7 @@ public class AccountScreen : MonoBehaviour
     public async void Show()
     {
         if (!built) Build();
-        nameText.text = AccountService.Username?.ToUpper() ?? "GUEST";
+        SetName();
         idText.text = "PLAYER ID  " + (AccountService.SignedIn ? AccountService.PlayerId : "-");
         memberSince = "Member since ...";
         nextClock = 0f;
@@ -105,6 +136,60 @@ public class AccountScreen : MonoBehaviour
             memberSince = "Member since " + (since?.ToLocalTime().ToString("MMMM d, yyyy") ?? "unknown");
         }
         catch (System.Exception e) { memberSince = "Member since: unavailable"; Debug.LogWarning(e); }
+    }
+
+    Button renameButton;
+    InputField renameBox;
+
+    void SetName()
+    {
+        nameText.text = AccountService.Name?.ToUpper() ?? "GUEST";
+        nameText.fontSize = 40;
+        while (nameText.fontSize > 22 && nameText.preferredWidth > 330f) nameText.fontSize -= 2;
+        ((RectTransform)renameButton.transform).anchoredPosition = new Vector2(-570f + nameText.preferredWidth + 60f, 36f);
+    }
+
+    void StartRename()
+    {
+        nameText.enabled = false;
+        renameButton.gameObject.SetActive(false);
+        renameBox.gameObject.SetActive(true);
+        renameBox.text = AccountService.Name ?? "";
+        renameBox.Select();
+        renameBox.ActivateInputField();
+    }
+
+    void EndRename()
+    {
+        renameBox.gameObject.SetActive(false);
+        nameText.enabled = true;
+        renameButton.gameObject.SetActive(true);
+    }
+
+    async void SaveName()
+    {
+        string name = renameBox.text.Trim();
+        EndRename();
+        if (name == AccountService.Name) return;
+        string error = AccountService.ValidateName(name);
+        if (error != null) { note.text = error; return; }
+        note.text = "Saving name...";
+        renameButton.interactable = false;
+        try
+        {
+            await FriendsHub.Rename(name);
+            if (this == null) return;
+            SetName();
+            Fill(shown ?? new PlayerProfile());
+            note.text = "Name changed. Friends see it on their next refresh; the leaderboard after your next win.";
+        }
+        catch (System.Exception e)
+        {
+            if (this == null) return;
+            note.text = "Couldn't change name: " + e.Message;
+            Debug.LogWarning(e);
+        }
+        renameButton.interactable = true;
     }
 
     string memberSince = "Member since ...";
@@ -125,7 +210,7 @@ public class AccountScreen : MonoBehaviour
         return m >= 60 ? $"{m / 60}h {m % 60:00}m" : $"{m}m";
     }
 
-    void Fill(PlayerProfile p) => Fill(p, AccountService.Username);
+    void Fill(PlayerProfile p) => Fill(p, AccountService.Name);
 
     void Fill(PlayerProfile p, string user)
     {
@@ -215,9 +300,9 @@ public class AccountScreen : MonoBehaviour
         var circle = AvatarList.Circle;
         if (viewer)
         {
-            var close = SettingsPanel.Button(panel, "BACK", new Vector2(220f, -350f), new Vector2(360f, 64f));
+            var close = SettingsPanel.Button(panel, "BACK", new Vector2(420f, -350f), new Vector2(360f, 64f));
             close.onClick.AddListener(() => Destroy(transform.parent.gameObject));
-            SettingsPanel.Button(panel, "ACHIEVEMENTS", new Vector2(-220f, -350f), new Vector2(360f, 64f)).onClick.AddListener(OpenAchievements);
+            SettingsPanel.Button(panel, "ACHIEVEMENTS", new Vector2(-420f, -350f), new Vector2(360f, 64f)).onClick.AddListener(OpenAchievements);
         }
         else
         {
@@ -244,6 +329,21 @@ public class AccountScreen : MonoBehaviour
             Txt(edit.rectTransform, "EDIT", Vector2.zero, 11, TextAnchor.MiddleCenter, 34f, Color.black, FontStyle.Bold);
         }
         nameText = Txt(top, "", new Vector2(-330f, 36f), 40, TextAnchor.MiddleLeft, 480f, Color.white, FontStyle.Bold);
+        if (!viewer)
+        {
+            renameButton = SettingsPanel.Button(top, "RENAME", new Vector2(-200f, 36f), new Vector2(92f, 30f));
+            HoloSkin.Button(renameButton, HoloUI.ButtonStyle.Small);
+            renameButton.GetComponentInChildren<Text>().fontSize = 14;
+            renameButton.onClick.AddListener(StartRename);
+            renameBox = FriendsPanel.Input(top, "New display name", new Vector2(-405f, 36f), new Vector2(330f, 46f), HoloSkin.Font);
+            renameBox.characterLimit = 20;
+            renameBox.onEndEdit.AddListener(_ =>
+            {
+                var k = UnityEngine.InputSystem.Keyboard.current;
+                if (k != null && (k.enterKey.isPressed || k.numpadEnterKey.isPressed)) SaveName(); else EndRename();
+            });
+            renameBox.gameObject.SetActive(false);
+        }
         sinceText = Txt(top, "", new Vector2(-330f, 2f), 17, TextAnchor.MiddleLeft, 480f, Dim);
         factionText = Txt(top, "", new Vector2(-330f, -24f), 15, TextAnchor.MiddleLeft, 480f, Dim);
         factionEmblem = Img(top, new Vector2(-556f, -24f), new Vector2(24f, 24f), Color.white, null);
@@ -453,7 +553,7 @@ public class AccountScreen : MonoBehaviour
             colors.highlightedColor = new Color(1.6f, 1.6f, 1.6f);
             b.colors = colors;
             b.onClick.AddListener(() => Pick(name));
-            if (name == "") AvatarList.Make(bg, Vector2.zero, 76f, Dim).Show("", AccountService.Username);
+            if (name == "") AvatarList.Make(bg, Vector2.zero, 76f, Dim).Show("", AccountService.Name);
             else Img(bg, Vector2.zero, Vector2.one * 84f, Color.white, AvatarList.Find(name)).preserveAspect = true;
             cells.Add((name, glow));
         }
@@ -471,7 +571,7 @@ public class AccountScreen : MonoBehaviour
     void Pick(string name)
     {
         ProfileService.SetAvatar(name);
-        avatarView.Show(name, AccountService.Username);
+        avatarView.Show(name, AccountService.Name);
         MarkPicked();
     }
 

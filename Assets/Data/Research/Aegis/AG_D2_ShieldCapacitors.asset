@@ -15,9 +15,8 @@ MonoBehaviour:
   id: AG_D2
   displayName: Shield Capacitors
   faction: 1
-  description: Bulwark Tick and Firewall walls +40% max HP (there are no separate
-    shields yet).
-  icon: {fileID: 21300000, guid: 2d65808e37d87834c9bca48458fed1e8, type: 3}
+  description: Paladin and Pulse Wall max HP +40%.
+  icon: {fileID: 21300000, guid: d2ec5f6719c0a6f4c8818c7c5572c846, type: 3}
   branch: 4
   tier: 2
   cost: 1200

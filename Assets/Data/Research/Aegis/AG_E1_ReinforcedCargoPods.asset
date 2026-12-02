@@ -13,10 +13,10 @@ MonoBehaviour:
   m_Name: AG_E1_ReinforcedCargoPods
   m_EditorClassIdentifier: Assembly-CSharp::ResearchData
   id: AG_E1
-  displayName: Reinforced Cargo Pods
+  displayName: Armoured Cargo Bays
   faction: 1
-  description: "Harvester capacity +50% (100 \u2192 150 in the kit's numbers)."
-  icon: {fileID: 21300000, guid: a6b7ec6f70b492644bddf4e522031f46, type: 3}
+  description: Collector cargo capacity +50%.
+  icon: {fileID: 21300000, guid: 645c17455b28ae44a809d50067401cc3, type: 3}
   branch: 0
   tier: 1
   cost: 600

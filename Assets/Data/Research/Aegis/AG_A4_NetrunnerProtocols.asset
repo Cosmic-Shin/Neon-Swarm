@@ -15,8 +15,8 @@ MonoBehaviour:
   id: AG_A4
   displayName: Suppression Protocols
   faction: 1
-  description: "Hacks last +3 s; Hackling cooldown \u221225%."
-  icon: {fileID: 21300000, guid: 4afc846d503af2e45956b87adf072ee1, type: 3}
+  description: Override stuns last +3 s; Cadet fire rate +33%.
+  icon: {fileID: 21300000, guid: 49844a6e7f9f2134396e3794171a8d9a, type: 3}
   branch: 1
   tier: 2
   cost: 900
@@ -32,7 +32,7 @@ MonoBehaviour:
     buildings: []
     defenses: 0
   - stat: 2
-    percent: 0.33333337
+    percent: 0.333
     flat: 0
     roles: 
     units:

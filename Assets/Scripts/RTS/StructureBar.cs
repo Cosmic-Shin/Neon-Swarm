@@ -13,6 +13,8 @@ public class StructureBar : MonoBehaviour
     [SerializeField] float upgradeRowHeight = 54f;
 
     Text sellText, repairText, upgradeText;
+    Structure sellArmed;
+    float sellArmedUntil;
     Image upgradeFill;
     RectTransform hpFill;
     Tooltip upgradeTip;
@@ -39,7 +41,15 @@ public class StructureBar : MonoBehaviour
         upgradeTip = upgradeButton.gameObject.AddComponent<Tooltip>();
         panelRect = (RectTransform)panel.transform;
         baseHeight = panelRect.sizeDelta.y;
-        sellButton.onClick.AddListener(() => manager.SelectedStructure?.Sell());
+        sellButton.onClick.AddListener(() =>
+        {
+            var s = manager.SelectedStructure;
+            if (s == null) return;
+            // Settings > Confirm before selling: first click arms the button for 3 s, second click sells
+            if (GameSettings.ConfirmSell && (sellArmed != s || Time.unscaledTime > sellArmedUntil)) { sellArmed = s; sellArmedUntil = Time.unscaledTime + 3f; return; }
+            sellArmed = null;
+            s.Sell();
+        });
         repairButton.onClick.AddListener(() => manager.SelectedStructure?.ToggleRepair());
         upgradeButton.onClick.AddListener(() => Upgrades(manager.SelectedStructure)?.Upgrade.Upgrade());
         hpFill = HpBar();
@@ -91,7 +101,7 @@ public class StructureBar : MonoBehaviour
         hpFill.anchorMax = new Vector2(Mathf.Clamp01(hp), 1f);
         hpFill.GetComponent<Image>().color = hp < 0.3f ? HoloUI.Pink : HoloUI.Green;
         sellButton.interactable = s.CanSell;
-        sellText.text = s.CanSell ? $"SELL ${s.SellValue}" : "SELL";
+        sellText.text = !s.CanSell ? "SELL" : sellArmed == s && Time.unscaledTime <= sellArmedUntil ? "CONFIRM SELL?" : $"SELL ${s.SellValue}";
         repairButton.interactable = s.Health.IsDamaged;
         repairText.text = s.Repairing ? "REPAIRING" : "REPAIR";
         ShowUpgrade(Upgrades(s));

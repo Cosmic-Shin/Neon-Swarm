@@ -15,8 +15,8 @@ MonoBehaviour:
   id: AG_X2
   displayName: Liquid Cooling
   faction: 1
-  description: Overclock overheats 40% slower; burst lasts +2 s.
-  icon: {fileID: 21300000, guid: a5c3b1ddce94c4548bfc2c60cbfc1ce3, type: 3}
+  description: Hailstorm overheats 40% slower; bursts last +2 s.
+  icon: {fileID: 21300000, guid: 3f874a7894fbde948ba8aaf7246d209e, type: 3}
   branch: 5
   tier: 3
   cost: 2000

@@ -99,10 +99,9 @@ public static class FriendsHub
         try
         {
             var auth = AuthenticationService.Instance;
-            MyTag = await auth.GetPlayerNameAsync();
+            MyTag = await auth.GetPlayerNameAsync(false);
             string user = AccountService.Username;
-            if (user != null && (MyTag == null || !MyTag.StartsWith(user + "#", StringComparison.OrdinalIgnoreCase)))
-                MyTag = await auth.UpdatePlayerNameAsync(user);
+            if (user != null && MyTag == null) MyTag = await auth.UpdatePlayerNameAsync(user);
 
             var options = new InitializeOptions().WithEvents(true).WithMemberPresence(true).WithMemberProfile(true);
             for (int attempt = 1; ; attempt++)
@@ -212,6 +211,8 @@ public static class FriendsHub
         catch (Exception e) { Debug.LogWarning(e); }
     }
 
+
+    public static async Task Rename(string name) => MyTag = await AuthenticationService.Instance.UpdatePlayerNameAsync(name);
 
     public static Task<string> Add(string tag) => Run(() => Service.AddFriendByNameAsync(tag.Trim()));
     public static Task<string> AddById(string id) => Run(() => Service.AddFriendAsync(id));

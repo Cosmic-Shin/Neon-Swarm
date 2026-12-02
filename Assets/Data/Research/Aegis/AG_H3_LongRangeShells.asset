@@ -15,8 +15,8 @@ MonoBehaviour:
   id: AG_H3
   displayName: Long-Range Shells
   faction: 1
-  description: Mortar Scarab range +25%; EMP Centipede radius +20%.
-  icon: {fileID: 21300000, guid: 1413eaeb4987f3c46ad75774f32917e5, type: 3}
+  description: Bastion range +25%; Suppressor blast radius +20%.
+  icon: {fileID: 21300000, guid: 63c4089cd5890634c860acaa33468b80, type: 3}
   branch: 2
   tier: 3
   cost: 1500

@@ -171,7 +171,7 @@ public class LeaderboardPanel : MonoBehaviour
         {
             var all = new List<Entry>();
             var me = ProfileService.Current ?? await ProfileService.Load();
-            all.Add(new Entry { wins = me.all.wins, id = AccountService.PlayerId, name = AccountService.Username, me = true, extra = Rate(me) });
+            all.Add(new Entry { wins = me.all.wins, id = AccountService.PlayerId, name = AccountService.Name, me = true, extra = Rate(me) });
             var jobs = new List<(string id, string name, Task<PlayerProfile> task)>();
             foreach (var r in FriendsHub.Friends) jobs.Add((r.Member.Id, FriendsHub.NameOf(r.Member), ProfileService.LoadPublic(r.Member.Id)));
             foreach (var (id, name, task) in jobs)

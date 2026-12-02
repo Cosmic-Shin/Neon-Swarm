@@ -24,6 +24,20 @@ public static class GameSettings
     public static Color Fog => FogColors[Mathf.Clamp(FogColor, 0, FogColors.Length - 1)].color;
     public static float FlashScale => ReduceFlashing ? 0.3f : 1f;
     public static bool ColorBlind = Get("cvd", 0f) > 0.5f;
+
+    public static bool EdgeScroll = Get("edge", 1f) > 0.5f, InvertZoom = Get("invZoom", 0f) > 0.5f, ConfirmSell = Get("confirmSell", 1f) > 0.5f, ShowFps = Get("fps", 0f) > 0.5f;
+    public static float ZoomSpeed = Get("zoom", 1f);
+    public static readonly string[] HealthBarModes = { "ALWAYS", "DAMAGED", "SELECTED" };
+    public static int HealthBars = (int)Get("hpBars", 1);   // 1 = damaged or selected (the old behaviour)
+    public static readonly (string name, int fps)[] FrameLimits = { ("VSYNC", -1), ("30", 30), ("60", 60), ("120", 120), ("144", 144), ("UNLIMITED", 0) };
+    public static int FrameLimit = (int)Get("frameLimit", 0);
+
+    public static void ApplyFrameRate()
+    {
+        int fps = FrameLimits[Mathf.Clamp(FrameLimit, 0, FrameLimits.Length - 1)].fps;
+        QualitySettings.vSyncCount = fps < 0 ? 1 : 0;
+        Application.targetFrameRate = fps > 0 ? fps : -1;
+    }
     static readonly Color[] NormalTeams = (Color[])TeamMember.TeamColors.Clone();
     static readonly Color[] SafeTeams =
     {
@@ -47,6 +61,8 @@ public static class GameSettings
         Set("shake", Shake ? 1f : 0f); Set("quality", Quality);
         Set("rain", Rain ? 1f : 0f); Set("dmgNumbers", DamageNumbers ? 1f : 0f);
         Set("bloom", BloomLevel); Set("postfx", PostFX ? 1f : 0f); Set("neon", NeonColours); Set("calm", ReduceFlashing ? 1f : 0f); Set("fog", FogColor); Set("cvd", ColorBlind ? 1f : 0f);
+        Set("edge", EdgeScroll ? 1f : 0f); Set("invZoom", InvertZoom ? 1f : 0f); Set("confirmSell", ConfirmSell ? 1f : 0f); Set("fps", ShowFps ? 1f : 0f);
+        Set("zoom", ZoomSpeed); Set("hpBars", HealthBars); Set("frameLimit", FrameLimit);
         PlayerPrefs.Save();
         Apply();
     }
@@ -55,6 +71,7 @@ public static class GameSettings
     {
         AudioListener.volume = Master;
         if (Quality >= 0 && Quality < QualitySettings.names.Length && QualitySettings.GetQualityLevel() != Quality) QualitySettings.SetQualityLevel(Quality, true);
+        ApplyFrameRate();   // after the quality level, which resets vSync
         ApplyPostFX();
         ApplyTeamColors();
         Changed?.Invoke();
@@ -65,6 +82,10 @@ public static class GameSettings
     {
         if (Screen.fullScreen) SetFullscreen(true);
         ApplyTeamColors();
+        ApplyFrameRate();
+        var counter = new GameObject("FpsCounter");
+        Object.DontDestroyOnLoad(counter);
+        counter.AddComponent<FpsCounter>();
         UnityEngine.SceneManagement.SceneManager.sceneLoaded += (s, m) => ApplyPostFX();
     }
 
@@ -130,42 +151,82 @@ public class SettingsPanel : MonoBehaviour
     {
         var box = new GameObject("Box", typeof(RectTransform), typeof(Image)).GetComponent<RectTransform>();
         box.SetParent(root, false);
-        box.sizeDelta = new Vector2(620f, 1000f);
+        box.sizeDelta = new Vector2(1240f, 880f);
         HoloSkin.Modal(box);
+        HoloSkin.Title(Label(box, "SETTINGS", new Vector2(0f, 395f), 34, TextAnchor.MiddleCenter, 1100f), 1160f);
 
-        HoloSkin.Title(Label(box, "SETTINGS", new Vector2(0f, 455f), 34, TextAnchor.MiddleCenter, 560f), 540f);
-        float y = 380f;
-        Slider(box, "Master volume", ref y, 0f, 1f, GameSettings.Master, v => { GameSettings.Master = v; GameSettings.Apply(); }, v => $"{v:P0}");
-        Slider(box, "Music", ref y, 0f, 1f, GameSettings.Music, v => { GameSettings.Music = v; GameSettings.Apply(); }, v => $"{v:P0}");
-        Slider(box, "Effects", ref y, 0f, 1f, GameSettings.Effects, v => { GameSettings.Effects = v; Sfx.Play(Snd.Laser, 0.8f); }, v => $"{v:P0}");
-        Slider(box, "Camera speed", ref y, 0.5f, 2f, GameSettings.CameraSpeed, v => GameSettings.CameraSpeed = v, v => $"{v:0.0}x");
-        int[] cursorPx = { 0, 32, 48, 64 };
-        string[] cursorNames = { "AUTO", "SMALL 32", "MEDIUM 48", "LARGE 64" };
-        int CursorIndex() => Mathf.Max(0, System.Array.IndexOf(cursorPx, PlayerPrefs.GetInt(CursorManager.PrefKey, 0)));
-        Cycle(box, "Cursor size", ref y, () => cursorNames[CursorIndex()],
-            () => CursorManager.SetSizePreference(cursorPx[(CursorIndex() + 1) % cursorPx.Length]));
+        // divider between the two columns
+        var split = new GameObject("Divider", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+        split.transform.SetParent(box, false);
+        split.rectTransform.anchoredPosition = new Vector2(0f, 10f);
+        split.rectTransform.sizeDelta = new Vector2(2f, 650f);
+        split.color = new Color(Cyan.r, Cyan.g, Cyan.b, 0.12f);
+        split.raycastTarget = false;
 
+        RectTransform Column(float x)
+        {
+            var c = new GameObject("Column", typeof(RectTransform)).GetComponent<RectTransform>();
+            c.SetParent(box, false);
+            c.anchoredPosition = new Vector2(x, 0f);
+            return c;
+        }
+        string OnOff(bool on) => on ? "ON" : "OFF";
+
+        // ---- left: sound and picture
+        var col = Column(-305f);
+        float y = Top;
+        Section(col, "AUDIO", ref y);
+        Slider(col, "Master volume", ref y, 0f, 1f, GameSettings.Master, v => { GameSettings.Master = v; GameSettings.Apply(); }, v => $"{v:P0}");
+        Slider(col, "Music", ref y, 0f, 1f, GameSettings.Music, v => { GameSettings.Music = v; GameSettings.Apply(); }, v => $"{v:P0}");
+        Slider(col, "Effects", ref y, 0f, 1f, GameSettings.Effects, v => { GameSettings.Effects = v; Sfx.Play(Snd.Laser, 0.8f); }, v => $"{v:P0}");
+
+        Section(col, "DISPLAY", ref y);
         string[] q = QualitySettings.names;
         Text postLabel = null;
-        Cycle(box, "Graphics", ref y, () => q[QualitySettings.GetQualityLevel()], () =>
+        Cycle(col, "Graphics", ref y, () => q[QualitySettings.GetQualityLevel()].ToUpper(), () =>
         {
             GameSettings.Quality = (QualitySettings.GetQualityLevel() + 1) % q.Length;
             GameSettings.PostFX = GameSettings.Quality > 1;
             GameSettings.Apply();
-            postLabel.text = GameSettings.PostFX ? "ON" : "OFF";
+            postLabel.text = OnOff(GameSettings.PostFX);
             HoloSkin.SetOn(postLabel.GetComponentInParent<Button>(), GameSettings.PostFX);
         });
-        postLabel = Cycle(box, "Post effects", ref y, () => GameSettings.PostFX ? "ON" : "OFF", () => { GameSettings.PostFX = !GameSettings.PostFX; GameSettings.ApplyPostFX(); });
-        Slider(box, "Bloom (neon glow)", ref y, 0f, 1.5f, GameSettings.BloomLevel, v => { GameSettings.BloomLevel = v; GameSettings.ApplyPostFX(); }, v => v < 0.01f ? "OFF" : $"{v:P0}");
-        Slider(box, "Neon colours", ref y, 0.3f, 1f, GameSettings.NeonColours, v => { GameSettings.NeonColours = v; GameSettings.ApplyPostFX(); }, v => $"{v:P0}");
-        Cycle(box, "Reduce flashing", ref y, () => GameSettings.ReduceFlashing ? "ON" : "OFF", () => GameSettings.ReduceFlashing = !GameSettings.ReduceFlashing);
-        Cycle(box, "Fullscreen", ref y, () => Screen.fullScreen ? "ON" : "OFF", () => GameSettings.SetFullscreen(!Screen.fullScreen));
-        Cycle(box, "Screen shake", ref y, () => GameSettings.Shake ? "ON" : "OFF", () => GameSettings.Shake = !GameSettings.Shake);
-        Cycle(box, "Rain", ref y, () => GameSettings.Rain ? "ON" : "OFF", () => GameSettings.Rain = !GameSettings.Rain);
-        Cycle(box, "Damage numbers", ref y, () => GameSettings.DamageNumbers ? "ON" : "OFF", () => GameSettings.DamageNumbers = !GameSettings.DamageNumbers);
-        Cycle(box, "Fog of war colour", ref y, () => GameSettings.FogColors[Mathf.Clamp(GameSettings.FogColor, 0, GameSettings.FogColors.Length - 1)].name,
-            () => GameSettings.FogColor = (GameSettings.FogColor + 1) % GameSettings.FogColors.Length);
-        Cycle(box, "Colourblind team colours", ref y, () => GameSettings.ColorBlind ? "ON" : "OFF", () =>
+        Cycle(col, "Fullscreen", ref y, () => OnOff(Screen.fullScreen), () => GameSettings.SetFullscreen(!Screen.fullScreen));
+        Cycle(col, "Frame rate", ref y, () => GameSettings.FrameLimits[Mathf.Clamp(GameSettings.FrameLimit, 0, GameSettings.FrameLimits.Length - 1)].name, () =>
+        {
+            GameSettings.FrameLimit = (GameSettings.FrameLimit + 1) % GameSettings.FrameLimits.Length;
+            GameSettings.ApplyFrameRate();
+        });
+        Cycle(col, "Show FPS", ref y, () => OnOff(GameSettings.ShowFps), () => GameSettings.ShowFps = !GameSettings.ShowFps);
+        postLabel = Cycle(col, "Post effects", ref y, () => OnOff(GameSettings.PostFX), () => { GameSettings.PostFX = !GameSettings.PostFX; GameSettings.ApplyPostFX(); });
+        Slider(col, "Bloom (neon glow)", ref y, 0f, 1.5f, GameSettings.BloomLevel, v => { GameSettings.BloomLevel = v; GameSettings.ApplyPostFX(); }, v => v < 0.01f ? "OFF" : $"{v:P0}");
+        Slider(col, "Neon colours", ref y, 0.3f, 1f, GameSettings.NeonColours, v => { GameSettings.NeonColours = v; GameSettings.ApplyPostFX(); }, v => $"{v:P0}");
+        Cycle(col, "Rain", ref y, () => OnOff(GameSettings.Rain), () => GameSettings.Rain = !GameSettings.Rain);
+        Cycle(col, "Screen shake", ref y, () => OnOff(GameSettings.Shake), () => GameSettings.Shake = !GameSettings.Shake);
+
+        // ---- right: how the game plays
+        col = Column(305f);
+        y = Top;
+        Section(col, "CAMERA & CONTROLS", ref y);
+        Slider(col, "Camera speed", ref y, 0.5f, 2f, GameSettings.CameraSpeed, v => GameSettings.CameraSpeed = v, v => $"{v:0.0}x");
+        Slider(col, "Zoom speed", ref y, 0.5f, 2f, GameSettings.ZoomSpeed, v => GameSettings.ZoomSpeed = v, v => $"{v:0.0}x");
+        Cycle(col, "Invert zoom", ref y, () => OnOff(GameSettings.InvertZoom), () => GameSettings.InvertZoom = !GameSettings.InvertZoom);
+        Cycle(col, "Edge scrolling", ref y, () => OnOff(GameSettings.EdgeScroll), () => GameSettings.EdgeScroll = !GameSettings.EdgeScroll);
+        int[] cursorPx = { 0, 32, 48, 64 };
+        string[] cursorNames = { "AUTO", "SMALL", "MEDIUM", "LARGE" };
+        int CursorIndex() => Mathf.Max(0, System.Array.IndexOf(cursorPx, PlayerPrefs.GetInt(CursorManager.PrefKey, 0)));
+        Cycle(col, "Cursor size", ref y, () => cursorNames[CursorIndex()],
+            () => CursorManager.SetSizePreference(cursorPx[(CursorIndex() + 1) % cursorPx.Length]));
+
+        Section(col, "GAMEPLAY", ref y);
+        Cycle(col, "Health bars", ref y, () => GameSettings.HealthBarModes[Mathf.Clamp(GameSettings.HealthBars, 0, GameSettings.HealthBarModes.Length - 1)],
+            () => GameSettings.HealthBars = (GameSettings.HealthBars + 1) % GameSettings.HealthBarModes.Length);
+        Cycle(col, "Damage numbers", ref y, () => OnOff(GameSettings.DamageNumbers), () => GameSettings.DamageNumbers = !GameSettings.DamageNumbers);
+        Cycle(col, "Confirm before selling", ref y, () => OnOff(GameSettings.ConfirmSell), () => GameSettings.ConfirmSell = !GameSettings.ConfirmSell);
+
+        Section(col, "ACCESSIBILITY", ref y);
+        Cycle(col, "Reduce flashing", ref y, () => OnOff(GameSettings.ReduceFlashing), () => GameSettings.ReduceFlashing = !GameSettings.ReduceFlashing);
+        Cycle(col, "Colourblind teams", ref y, () => OnOff(GameSettings.ColorBlind), () =>
         {
             GameSettings.ColorBlind = !GameSettings.ColorBlind;
             GameSettings.ApplyTeamColors();
@@ -176,11 +237,13 @@ public class SettingsPanel : MonoBehaviour
                 if (h.TryGetComponent(out UnitMarker m)) m.Recolor();
             }
         });
+        Cycle(col, "Fog of war colour", ref y, () => GameSettings.FogColors[Mathf.Clamp(GameSettings.FogColor, 0, GameSettings.FogColors.Length - 1)].name,
+            () => GameSettings.FogColor = (GameSettings.FogColor + 1) % GameSettings.FogColors.Length);
 
-        var back = Button(box, "BACK", new Vector2(-190f, -450f), new Vector2(180f, 56f));
+        var back = Button(box, "BACK", new Vector2(-230f, -385f), new Vector2(210f, 56f));
         back.onClick.AddListener(Close);
-        Button(box, "CONTROLS", new Vector2(0f, -450f), new Vector2(180f, 56f)).onClick.AddListener(() => KeyRebinder.Show(root));
-        Button(box, "CREDITS", new Vector2(190f, -450f), new Vector2(180f, 56f)).onClick.AddListener(() => ShowCredits(root));
+        Button(box, "CONTROLS", new Vector2(0f, -385f), new Vector2(210f, 56f)).onClick.AddListener(() => KeyRebinder.Show(root));
+        Button(box, "CREDITS", new Vector2(230f, -385f), new Vector2(210f, 56f)).onClick.AddListener(() => ShowCredits(root));
     }
 
     static void ShowCredits(RectTransform root)
@@ -217,13 +280,13 @@ public class SettingsPanel : MonoBehaviour
 
     static void Slider(Transform box, string name, ref float y, float min, float max, float value, System.Action<float> set, System.Func<float, string> show)
     {
-        Label(box, name, new Vector2(-145f, y), 22, TextAnchor.MiddleLeft, 260f);
-        var readout = Label(box, show(value), new Vector2(255f, y), 22, TextAnchor.MiddleRight, 90f);
+        RowLabel(box, name, y);
+        var readout = Label(box, show(value), new Vector2(ControlRight - 36f, y), 20, TextAnchor.MiddleRight, 72f);
         var s = DefaultControls.CreateSlider(new DefaultControls.Resources()).GetComponent<Slider>();
         s.transform.SetParent(box, false);
         var rt = (RectTransform)s.transform;
-        rt.anchoredPosition = new Vector2(95f, y);
-        rt.sizeDelta = new Vector2(220f, 20f);
+        rt.anchoredPosition = new Vector2(ControlLeft + 92f, y);
+        rt.sizeDelta = new Vector2(172f, 20f);
         HoloUI.StyleSlider(s);
         foreach (var part in new[] { "Background", "Fill Area" })
         {
@@ -238,14 +301,37 @@ public class SettingsPanel : MonoBehaviour
         y -= RowStep;
     }
 
-    const float RowStep = 48f;
+    // row layout inside a 560-wide column: name on the left, every control in the same right-hand slot
+    const float RowStep = 49f, Top = 332f, LabelLeft = -275f, ControlLeft = 30f, ControlRight = 275f;
+
+    static void RowLabel(Transform box, string name, float y)
+    {
+        var t = Label(box, name, new Vector2(LabelLeft + 150f, y), 21, TextAnchor.MiddleLeft, 300f);
+        t.color = new Color(0.86f, 0.9f, 1f);
+    }
+
+    static void Section(Transform box, string title, ref float y)
+    {
+        if (y < Top) y -= 10f;   // extra gap above every section but the first
+        var t = Label(box, title, new Vector2(0f, y), 17, TextAnchor.MiddleLeft, ControlRight - LabelLeft);
+        t.font = HoloSkin.BoldFont != null ? HoloSkin.BoldFont : t.font;
+        t.color = Cyan;
+        var rule = new GameObject("Rule", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+        rule.transform.SetParent(box, false);
+        rule.rectTransform.anchoredPosition = new Vector2(0f, y - 17f);
+        rule.rectTransform.sizeDelta = new Vector2(ControlRight - LabelLeft, 1f);
+        rule.color = new Color(Cyan.r, Cyan.g, Cyan.b, 0.25f);
+        rule.raycastTarget = false;
+        y -= 44f;
+    }
 
     public static Text Cycle(Transform box, string name, ref float y, System.Func<string> show, System.Action next)
     {
-        Label(box, name, new Vector2(-145f, y), 22, TextAnchor.MiddleLeft, 260f);
-        var b = Button(box, show(), new Vector2(140f, y), new Vector2(230f, 40f));
+        RowLabel(box, name, y);
+        var b = Button(box, show(), new Vector2((ControlLeft + ControlRight) / 2f, y), new Vector2(ControlRight - ControlLeft, 38f));
         HoloSkin.Button(b, HoloUI.ButtonStyle.Small);
         var text = b.GetComponentInChildren<Text>();
+        text.fontSize = 19;
         HoloSkin.SetOn(b, text.text == "ON");
         b.onClick.AddListener(() => { next(); text.text = show(); HoloSkin.SetOn(b, text.text == "ON"); });
         y -= RowStep;
@@ -266,4 +352,22 @@ public class SettingsPanel : MonoBehaviour
     }
 
     public static void Stretch(RectTransform r) { r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one; r.offsetMin = r.offsetMax = Vector2.zero; }
+}
+
+// Settings > Show FPS: small readout in the top-left corner, every scene
+public class FpsCounter : MonoBehaviour
+{
+    float smoothed = 1f / 60f;
+    GUIStyle style;
+
+    void Update() => smoothed = Mathf.Lerp(smoothed, Time.unscaledDeltaTime, 0.05f);
+
+    void OnGUI()
+    {
+        if (!GameSettings.ShowFps) return;
+        style ??= new GUIStyle(GUI.skin.label) { fontSize = Mathf.Max(14, Screen.height / 60), fontStyle = FontStyle.Bold };
+        int fps = Mathf.RoundToInt(1f / Mathf.Max(smoothed, 0.0001f));
+        style.normal.textColor = fps >= 55 ? new Color(0.3f, 1f, 0.6f) : fps >= 30 ? new Color(1f, 0.9f, 0.3f) : new Color(1f, 0.35f, 0.4f);
+        GUI.Label(new Rect(8f, 4f, 200f, 40f), fps + " FPS", style);
+    }
 }

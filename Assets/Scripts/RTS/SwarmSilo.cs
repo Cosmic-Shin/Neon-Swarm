@@ -197,7 +197,7 @@ public class SwarmSilo : MonoBehaviour
         {
             nextVent = Time.time + 0.35f;
             Vector2 c = Random.insideUnitCircle.normalized * 9f;
-            Particles.Emit("Steam", transform.position + new Vector3(c.x, 0.5f, c.y), Vector3.up * 2.2f, 2.6f, 1.5f, new Color(1f, 0.55f, 0.85f, 0.2f));
+            Particles.Emit("Steam", transform.position + new Vector3(c.x, 0.5f, c.y), Vector3.up * 2.2f, 2.6f, 1.5f, orbital ? new Color(Tint.r, Tint.g, Tint.b, 0.2f) : new Color(1f, 0.55f, 0.85f, 0.2f));
         }
     }
 

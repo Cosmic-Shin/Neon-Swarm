@@ -127,7 +127,7 @@ public class Hud : MonoBehaviour
         Tip(stopBtn, "Stop: drop every order.");
         Tip(holdBtn, "Hold position: never move, only shoot what comes in range.");
         Tip(formBtn, "Next formation: circle, line or box. Right-drag draws a line formation.");
-        Tip(unloadBtn, "Wasp Transport: drop off everyone aboard.");
+        Tip(unloadBtn, "Unload: the transport drops off everyone aboard.");
     }
 
     Text hint, helpLeft, helpRight;
@@ -183,7 +183,7 @@ public class Hud : MonoBehaviour
             (K(Act.Patrol) + " + click", "patrol"),
             (K(Act.Stop) + "  /  " + K(Act.Hold), "stop  /  hold position"),
             (K(Act.Formation), "next formation"),
-            (K(Act.Unload), "unload a Wasp Transport"),
+            (K(Act.Unload), "unload a transport"),
             ("Ctrl+1-9  /  1-9", "save / select a group"),
             (K(Act.NextIdle), "next idle unit"));
         helpRight.text = Col(

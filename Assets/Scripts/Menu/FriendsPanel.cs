@@ -353,7 +353,7 @@ public class FriendsPanel : MonoBehaviour
     static Button Small(Button b) { HoloSkin.Button(b, HoloUI.ButtonStyle.Small); return b; }
     static Button Danger(Button b) { HoloSkin.Button(b, HoloUI.ButtonStyle.Danger); return b; }
 
-    static InputField Input(Transform parent, string hint, Vector2 pos, Vector2 size, Font font)
+    public static InputField Input(Transform parent, string hint, Vector2 pos, Vector2 size, Font font)
     {
         var f = DefaultControls.CreateInputField(new DefaultControls.Resources()).GetComponent<InputField>();
         f.transform.SetParent(parent, false);

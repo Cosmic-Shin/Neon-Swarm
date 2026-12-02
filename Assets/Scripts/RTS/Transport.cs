@@ -76,7 +76,7 @@ public class Transport : MonoBehaviour
         if (u == null) yield break;
         u.transform.localScale = scale;
         inside.Add(u);
-        Alerts.Show($"Wasp loaded {carried.Count}/{capacity}", Alerts.Info);
+        Alerts.Show($"{(TryGetComponent(out SelectableUnit self) ? self.DisplayName : "Transport")} loaded {carried.Count}/{capacity}", Alerts.Info);
     }
 
     static void Stow(SelectableUnit u)

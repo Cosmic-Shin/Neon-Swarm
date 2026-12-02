@@ -8,7 +8,7 @@ public class MenuExtras : MonoBehaviour
         "Hold <b>Shift</b> while giving orders to queue them up.",
         "<b>Ctrl + 1-9</b> saves a control group. Tap the number to select it again.",
         "Press <b>A</b> and click the ground to attack-move: units fight anything they meet.",
-        "Harvesters mine on their own. Build a second Data Refinery near far ore fields.",
+        "Harvesters mine on their own. Build a second refinery near far ore fields.",
         "Low power halves production speed. Watch the POWER meter at the top of the screen.",
         "Units rank up from kills. Veterans hit harder and glow brighter.",
         "Capture neutral outposts to hold key ground on the map.",
@@ -100,7 +100,7 @@ public class MenuExtras : MonoBehaviour
 
     void Fill(PlayerProfile p)
     {
-        string user = AccountService.Username;
+        string user = AccountService.Name;
         avatar.Show(p?.avatar, user);
         playerName.text = string.IsNullOrEmpty(user) ? "GUEST" : user.ToUpper();
         rank.text = p == null ? "" : PlayerProfile.Ranks[p.RankIndex].name + $"   <color=#8C99BF>{p.all.wins}W  {p.all.Losses}L</color>";
