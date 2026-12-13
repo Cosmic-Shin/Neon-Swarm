@@ -4,7 +4,6 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering.PostProcessing;
 
-/// <summary>Adds the neon bloom look (Post Processing v2) to the open scene's main camera.</summary>
 public static class CyberpunkRTSPostFX
 {
     const string ProfilePath = "Assets/CyberpunkRTS/PostFX/NeonBloom.asset";
@@ -28,7 +27,7 @@ public static class CyberpunkRTSPostFX
         }
         if (res) layer.Init(res);
         layer.volumeTrigger = cam.transform;
-        layer.volumeLayer = 1 << 0;   // Default layer
+        layer.volumeLayer = 1 << 0;
         layer.antialiasingMode = PostProcessLayer.Antialiasing.FastApproximateAntialiasing;
 
         var vol = Object.FindFirstObjectByType<PostProcessVolume>();

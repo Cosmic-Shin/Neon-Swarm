@@ -4,7 +4,6 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 #endif
 
-/// <summary>Test controls for the outpost demo scene. 1/2 send a squad into the zone, 3 pulls everyone back, G garrisons, E ejects.</summary>
 public class OutpostDemo : MonoBehaviour
 {
     public OutpostCapture outpost;

@@ -91,7 +91,6 @@ public static partial class AegisBuilder
         new U { name = "PatrolDrone", template = "SentryDrone", twin = "SentryDrone", display = "Patrol Drone", scale = 3f,
             desc = "Drone Bay interceptor. Launches by itself to chase off attackers." },
 
-        // role fill-ins: Aegis counterparts for the Hive-only units (README "Role fill-ins"); Seeker before Mothership (its drone)
         new U { name = "Cadet", template = "Hackling", twin = "Hackling", display = "Cadet",
             desc = "Cheap rifle trooper trained in squads of three. Shoots ground and air; strength in numbers." },
         new U { name = "Sapper", template = "Ratline", twin = "Ratline", display = "Sapper",
@@ -179,7 +178,6 @@ public static partial class AegisBuilder
     public static void BuildAll()
     {
         MoveOldData();
-        // models imported as static need animation on BEFORE the batch, or a newly animated export shows no take
         foreach (var path in ModelPaths())
             if (AssetImporter.GetAtPath(path) is ModelImporter m && !m.importAnimation)
             { m.importAnimation = true; m.animationType = ModelImporterAnimationType.Generic; m.SaveAndReimport(); }
@@ -239,7 +237,6 @@ public static partial class AegisBuilder
         Debug.Log("[GD5] Aegis faction built.");
     }
 
-    // Hive unit cards get their portraits too (UI/Portraits/Hive/portrait_<asset name>.png)
     static void HivePortraits()
     {
         foreach (var g in AssetDatabase.FindAssets("t:UnitData", new[] { "Assets/Data/Units" }))
@@ -798,7 +795,6 @@ public static partial class AegisBuilder
         aegis.buildings = buildings.Values.ToArray();
         var twins = new List<global::Faction.Twin>();
         foreach (var u in Units) twins.Add(new global::Faction.Twin { hive = Twin<UnitData>(u.twin), own = units[u.name] });
-        // every Hive unit has its own Aegis twin in Units
         foreach (var kv in buildings) if (TwinOf(kv.Value) is BuildingData h) twins.Add(new global::Faction.Twin { hive = h, own = kv.Value });
         twins.Add(new global::Faction.Twin { hive = hive.hq, own = aegis.hq });
         twins.Add(new global::Faction.Twin { hive = hive.factory, own = aegis.factory });

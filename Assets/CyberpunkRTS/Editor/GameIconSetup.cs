@@ -3,12 +3,6 @@ using UnityEditor;
 using UnityEditor.Build;
 using UnityEngine;
 
-/// <summary>
-/// Sets the Neon Swarm "Hive Emblem" as the game icon (Player Settings: default icon + every Standalone size).
-/// Runs once automatically after import; re-run from Tools > Cyberpunk RTS > Apply Game Icon.
-/// Icons live in Assets/CyberpunkRTS/UI/Icon (NeonSwarm_Icon_<size>.png). The .ico and SVGs for
-/// itch.io / shortcuts are in Assets/CyberpunkRTS/UI/Icon~ (ignored by Unity).
-/// </summary>
 public class GameIconSetup : AssetPostprocessor
 {
     const string Folder = "Assets/CyberpunkRTS/UI/Icon";
@@ -35,7 +29,7 @@ public class GameIconSetup : AssetPostprocessor
         EditorApplication.delayCall += () =>
         {
             if (File.Exists(Stamp) && File.ReadAllText(Stamp) == Version) return;
-            if (Load(1024) == null) return; // not imported yet; next reload will try again
+            if (Load(1024) == null) return;
             Apply();
             File.WriteAllText(Stamp, Version);
         };
@@ -46,7 +40,7 @@ public class GameIconSetup : AssetPostprocessor
     static Texture2D Closest(int size)
     {
         int best = Available[0];
-        foreach (var s in Available) if (s >= size && s < best) best = s;   // smallest one that is >= size
+        foreach (var s in Available) if (s >= size && s < best) best = s;
         if (size > Available[0]) best = Available[0];
         return Load(best) ?? Load(1024);
     }
@@ -57,10 +51,8 @@ public class GameIconSetup : AssetPostprocessor
         var big = Load(1024);
         if (!big) { Debug.LogWarning("[GameIcon] Missing " + Folder + "/NeonSwarm_Icon_1024.png"); return; }
 
-        // Default icon (used by every platform without its own override).
         PlayerSettings.SetIcons(NamedBuildTarget.Unknown, new[] { big }, IconKind.Any);
 
-        // Standalone: hand-made small sizes stay crisp in the taskbar / title bar.
         var sizes = PlayerSettings.GetIconSizes(NamedBuildTarget.Standalone, IconKind.Any);
         var tex = new Texture2D[sizes.Length];
         for (int i = 0; i < sizes.Length; i++) tex[i] = Closest(sizes[i]);

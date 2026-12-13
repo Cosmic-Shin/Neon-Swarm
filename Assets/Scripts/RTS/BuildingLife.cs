@@ -57,7 +57,6 @@ public class BuildingLife : MonoBehaviour
 
         if (TryGetComponent(out CorpSite site)) { Corp(site); return; }
         if (P("PST_Slab") != null) { CorpPlaza(); return; }
-        // Aegis first: their prefabs were cloned from Hive templates and can keep template parts (Aegis_DroneBay has Hangar_Pad)
         if (P("CS_TowerCore") != null) AegisSpire();
         else if (P("FR_Core") != null) AegisReactor();
         else if (P("RF_DockGlow") != null) AegisRefinery();
@@ -96,11 +95,10 @@ public class BuildingLife : MonoBehaviour
         else if (P("Aerie_Base") != null) Aerie();
     }
 
-    // ---------------- map corp districts: neutral sites + the Aegis street props around them ----------------
 
     void Corp(CorpSite site)
     {
-        Func<float> owned = () => site.Owner >= 0 ? 1.6f : 0.55f;   // neutral sites idle dim, captured ones run hot
+        Func<float> owned = () => site.Owner >= 0 ? 1.6f : 0.55f;
         Glow(@"^N(CP|DV|OP|RB)_(BaseGlow-?1|PlinthGlow|PadGlow|HeaderGlow|PillarGlow-?1|HoloDash|HoloRing)$", () => owned() * (0.85f + 0.15f * Mathf.Sin(Time.time * 2f)));
         Glow(@"^N(CP|DV)_Core\d?$", () => owned() * (0.6f + Heartbeat(0.8f)));
         Chase(@"^NCP_SpireLine\d$", 5f);
@@ -116,7 +114,7 @@ public class BuildingLife : MonoBehaviour
     void CorpPlaza()
     {
         Glitch(@"^PHA_Screen\d$");
-        var lines = Ps(@"^PHA_Line\d\d$");   // PHA_Line{column}{row}: rows light in turn like a ticker
+        var lines = Ps(@"^PHA_Line\d\d$");
         if (lines.Count > 0) glowTicks.Add(dt => { int lit = (int)(Time.time * 4f) % 4; foreach (var t in lines) SetGlow(t, t.name[^1] - '0' == lit ? 3f : 0.4f); });
         foreach (var t in Ps(@"^PHA_RingA$")) Spin(t, 40f);
         foreach (var t in Ps(@"^PHA_RingB$")) Spin(t, -65f);
@@ -141,7 +139,7 @@ public class BuildingLife : MonoBehaviour
         {
             open = Mathf.MoveTowards(open, target, dt * 0.8f);
             if (open >= 1f) target = 0f;
-            boom.localRotation = rest * Quaternion.Euler(0f, 75f *Mathf.SmoothStep(0f, 1f, Mathf.Min(1f, open * 1.6f)), 0f);   // FBX is X-rotated: local Y is the hinge
+            boom.localRotation = rest * Quaternion.Euler(0f, 75f *Mathf.SmoothStep(0f, 1f, Mathf.Min(1f, open * 1.6f)), 0f);
         });
     }
 
@@ -166,8 +164,6 @@ public class BuildingLife : MonoBehaviour
         });
     }
 
-    // ---------------- Aegis Corp: amber running lights, team stripes, clean corporate pulses ----------------
-    // Idle clips already move dishes/rings/pistons, so these recipes only drive lights and effects.
 
     void AegisCommon(string prefix)
     {
@@ -303,7 +299,7 @@ public class BuildingLife : MonoBehaviour
         Func<float> charge = () => silo != null ? silo.Charge01 : 0.5f;
         var lights = Ps(@"^OL_BaseLight\d$");
         lights.Sort((a, b) => string.CompareOrdinal(a.name, b.name));
-        glowTicks.Add(dt =>   // base lights fill up as the lance charges, all blink when ready
+        glowTicks.Add(dt =>
         {
             float c = charge();
             bool ready = silo != null && silo.Ready;
@@ -326,7 +322,6 @@ public class BuildingLife : MonoBehaviour
         OnShot(t, () => { foreach (var m in Ps(@"^ST2?_Muzzle-?1$")) if (m.gameObject.activeInHierarchy) Juice.Burst(m.position, new Color(1f, 0.8f, 0.4f), 4, 4f, 0.06f, 0.2f); });
     }
 
-    // Arc Turret: the Idle clip turns AT_CoilSpin and hums AT_Orb, so script drives the free orb rings, lights and zaps
     void AegisArc(Turret t)
     {
         Color arc = new(1f, 0.75f, 0.45f);
@@ -343,7 +338,7 @@ public class BuildingLife : MonoBehaviour
         Every(0.2f, 0.7f, () => orb != null && t != null && t.Online && pylons.Exists(p => p.gameObject.activeInHierarchy), () =>
         {
             var live = pylons.FindAll(p => p.gameObject.activeInHierarchy);
-            Zap(live[Random.Range(0, live.Count)].position, orb.position, arc, 0.12f);   // Mk II capacitors feed the orb
+            Zap(live[Random.Range(0, live.Count)].position, orb.position, arc, 0.12f);
         });
         OnShot(t, () =>
         {

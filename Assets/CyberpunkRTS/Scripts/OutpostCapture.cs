@@ -1,23 +1,14 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>
-/// Neutral Derelict Outpost.
-///  - Starts RUINED and neutral.
-///  - Units of a single team standing in the capture zone raise capture progress (contested = paused).
-///  - At 100% the outpost is RESTORED: it repairs itself and glows in the owner's team colour.
-///  - Ownership lasts holdDuration seconds. The timer is refreshed while the owner keeps units garrisoned;
-///    otherwise it decays back to neutral and ruined.
-///  - Owners can garrison up to maxGarrison units inside (hidden, protected). Eject() puts them back out.
-/// </summary>
 public class OutpostCapture : MonoBehaviour
 {
     [Header("Capture")]
     public float captureRadius = 2.2f;
-    public float captureTime = 8f;            // seconds for one unit to capture
-    public float extraUnitSpeedup = 0.35f;    // each extra unit speeds capture by 35%
-    public float holdDuration = 180f;         // seconds owned before decaying (refreshed while garrisoned)
-    public float decayTime = 6f;              // seconds to fall from owned back to neutral
+    public float captureTime = 8f;
+    public float extraUnitSpeedup = 0.35f;
+    public float holdDuration = 180f;
+    public float decayTime = 6f;
 
     [Header("Garrison")]
     public int maxGarrison = 4;
@@ -28,9 +19,9 @@ public class OutpostCapture : MonoBehaviour
     public bool remote;
 
     [Header("State (read only)")]
-    public int ownerTeam = -1;          // -1 = neutral
+    public int ownerTeam = -1;
     public int capturingTeam = -1;
-    [Range(0, 1)] public float progress; // 0..1 toward capturingTeam
+    [Range(0, 1)] public float progress;
     public float holdTimeLeft;
 
     public bool IsOwned => ownerTeam >= 0;
@@ -80,7 +71,6 @@ public class OutpostCapture : MonoBehaviour
         UpdateGlow();
     }
 
-    /// <summary>GD5 edit (multiplayer): show the host's state.</summary>
     public void SetRemote(int owner, int capturing, float progress01)
     {
         capturingTeam = capturing; progress = progress01;
@@ -92,7 +82,6 @@ public class OutpostCapture : MonoBehaviour
 
     void Capture()
     {
-        // scan the zone a few times per second (cheap for an RTS with many units)
         scanTimer -= Time.deltaTime;
         if (scanTimer <= 0f) { scanTimer = 0.2f; Scan(); }
 
@@ -102,7 +91,6 @@ public class OutpostCapture : MonoBehaviour
 
         if (teamsHere == 1 && soleTeam != ownerTeam && defenders == 0)
         {
-            // an attacker (or the first team) is capturing
             if (IsOwned) { LoseOwnership(); }
             if (capturingTeam != soleTeam) { capturingTeam = soleTeam; progress = 0f; }
             float speed = 1f + extraUnitSpeedup * (soleCount - 1);
@@ -111,13 +99,13 @@ public class OutpostCapture : MonoBehaviour
         }
         else if (!IsOwned && teamsHere == 0 && progress > 0f)
         {
-            progress = Mathf.Max(0f, progress - Time.deltaTime / captureTime);   // abandoned capture drains
+            progress = Mathf.Max(0f, progress - Time.deltaTime / captureTime);
             if (progress <= 0f) capturingTeam = -1;
         }
 
         if (IsOwned)
         {
-            if (garrison.Count > 0) holdTimeLeft = holdDuration;   // garrison keeps it held
+            if (garrison.Count > 0) holdTimeLeft = holdDuration;
             else holdTimeLeft -= Time.deltaTime;
             if (holdTimeLeft <= 0f)
             {
@@ -138,7 +126,7 @@ public class OutpostCapture : MonoBehaviour
             if (!tm || !tm.isActiveAndEnabled || !counted.Add(tm)) continue;
             var death = tm.GetComponent<UnitDeath>();
             if (death && death.IsDead) continue;
-            int side = tm.team; // GD5 edit: allies count as one side (the owner's, if they're allied with it)
+            int side = tm.team;
             if (ownerTeam >= 0 && Net.Allied(ownerTeam, side)) side = ownerTeam;
             else foreach (var k in present.Keys) if (Net.Allied(k, side)) { side = k; break; }
             present[side] = (present.TryGetValue(side, out var c) ? c : 0) + 1;
@@ -160,7 +148,6 @@ public class OutpostCapture : MonoBehaviour
         OnOwnerChanged?.Invoke(-1);
     }
 
-    /// <summary>GD5 edit: put the state back from a save (garrison goes back in separately).</summary>
     public void Restore(int owner, int capturing, float progress01, float holdLeft)
     {
         EjectAll();
@@ -198,7 +185,6 @@ public class OutpostCapture : MonoBehaviour
         }
     }
 
-    // ---------------- garrison ----------------
     public bool CanGarrison(TeamMember unit) => unit && IsOwned && unit.team == ownerTeam && garrison.Count < maxGarrison && !garrison.Contains(unit);
 
     public bool TryGarrison(TeamMember unit)
@@ -207,7 +193,7 @@ public class OutpostCapture : MonoBehaviour
         garrison.Add(unit);
         var slot = slots.Count > 0 ? slots[(garrison.Count - 1) % slots.Count] : transform;
         unit.transform.position = slot.position;
-        unit.gameObject.SetActive(false);   // hidden and untargetable while inside
+        unit.gameObject.SetActive(false);
         OnGarrisonChanged?.Invoke(garrison.Count);
         return true;
     }
@@ -243,7 +229,6 @@ public class OutpostCapture : MonoBehaviour
         if (!cam) return;
         Vector3 sp = cam.WorldToScreenPoint(transform.position + Vector3.up * 2.6f * transform.lossyScale.y);
         if (sp.z < 0) return;
-        // Only label it while it's being captured or the mouse is near it (keeps the screen tidy).
         bool capturing = progress > 0f && progress < 1f;
         Vector2 mouse = UnityEngine.InputSystem.Mouse.current != null ? UnityEngine.InputSystem.Mouse.current.position.ReadValue() : Vector2.one * -9999f;
         if (!capturing && ((Vector2)sp - mouse).sqrMagnitude > 150f * 150f) return;

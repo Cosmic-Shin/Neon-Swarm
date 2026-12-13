@@ -35,7 +35,6 @@ public class MenuDiorama : MonoBehaviour
         foreach (var a in GetComponentsInChildren<Animator>())
         {
             if (System.Array.Exists(a.parameters, p => p.nameHash == SpeedId)) a.SetFloat(SpeedId, 0f);
-            // Attack clips carry a "Fire" event; on the menu nothing listens, but Unity errors without a receiver
             if (System.Array.Exists(a.parameters, p => p.name == "Attack") && !a.TryGetComponent(out AttackEvents _)) a.gameObject.AddComponent<AttackEvents>();
             a.Play(0, 0, Random.value);
             a.speed = Random.Range(0.85f, 1.15f);
@@ -55,7 +54,6 @@ public class MenuDiorama : MonoBehaviour
         StartCoroutine(DistantWar());
         StartCoroutine(Standoff());
         StartCoroutine(Storm());
-        // new Aegis air + Breakers: carriers bob, Seekers circle the Mothership, Breakers join the standoff
         if (breakers != null)
         {
             var front = new List<Transform>(aegisFront ?? new Transform[0]);
@@ -125,7 +123,7 @@ public class MenuDiorama : MonoBehaviour
         if (introAt < 0f && !GlitchSplash.Playing) introAt = Time.time;
         float intro = introAt < 0f ? 0f : Mathf.Clamp01((Time.time - introAt) / 4f);
         intro = 1f - Mathf.Pow(1f - intro, 3f);
-        float yaw = 9f * Mathf.Sin(t * Mathf.PI * 2f / 60f) - 14f * (1f - intro);   // wider swings hid one of the two bases behind the menu
+        float yaw = 9f * Mathf.Sin(t * Mathf.PI * 2f / 60f) - 14f * (1f - intro);
         Vector3 pos = lookAt + Quaternion.Euler(0f, yaw, 0f) * camOffset * Mathf.Lerp(1.4f, 1f, intro) + Vector3.up * (0.06f * Mathf.Sin(t * 0.9f) + 4f * (1f - intro));
         cam.transform.SetPositionAndRotation(pos, Quaternion.LookRotation(lookAt - pos) * Quaternion.Euler(-parallax.y * 2f, parallax.x * 2f, 0f));
     }
@@ -510,7 +508,7 @@ public class MenuDiorama : MonoBehaviour
         while (true)
         {
             yield return new WaitForSeconds(Random.Range(2f, 5.5f));
-            Vector3 at = Far(camOffset.magnitude + Random.Range(22f, 45f), Random.Range(5f, 22f));   // beyond the diorama, wherever the camera sits
+            Vector3 at = Far(camOffset.magnitude + Random.Range(22f, 45f), Random.Range(5f, 22f));
             float big = Random.Range(0.7f, 1.6f);
             Juice.Flash(at, Juice.Fire, 8f * big, 45f * big, 0.6f);
             Juice.Burst(at, Juice.Fire, Mathf.RoundToInt(18 * big), 6f * big, 0.9f * big, 0.8f, 0.4f, true);
@@ -521,7 +519,6 @@ public class MenuDiorama : MonoBehaviour
         }
     }
 
-    // ---- front-line standoff: the Aegis line and the swarm trade the odd shot (Attack clips + tracer + impact) ----
     static readonly Color AegisShot = new(1f, 0.62f, 0.3f), SwarmShot = new(0.3f, 1f, 1f);
     static readonly int AttackId = Animator.StringToHash("Attack");
 
@@ -553,12 +550,10 @@ public class MenuDiorama : MonoBehaviour
         Transform muzzle = null;
         foreach (var t in shooter.GetComponentsInChildren<Transform>()) if (t.name.Contains("Muzzle")) { muzzle = t; break; }
         Vector3 from = muzzle != null ? muzzle.position : shooter.position + Vector3.up * 1.2f;
-        // a near-miss half the time: the line holds, nobody dies on the menu
         if (mayMiss && Random.value < 0.5f) to += (to - from).normalized * Random.Range(1.5f, 4f) + Vector3.down * 0.5f;
         Shot(from, to, aegis ? AegisShot : SwarmShot, aegis ? 0.07f : 0.05f);
     }
 
-    // ---- click the map: a ping, and the nearest unit of either side takes a shot at it ----
     float nextPing;
 
     void ClickPing()
@@ -594,7 +589,6 @@ public class MenuDiorama : MonoBehaviour
         if (best != null) StartCoroutine(Fire(best, at + Vector3.up * 0.1f, bestAegis, false));
     }
 
-    // ---- foreground embers: slow sparks drifting close to the lens so the empty foreground has depth ----
     static readonly Color[] EmberColors = { new(1f, 0.25f, 0.8f, 0.5f), new(0.3f, 0.95f, 1f, 0.45f), new(1f, 0.6f, 0.25f, 0.5f) };
     float emberDebt;
 
@@ -610,7 +604,6 @@ public class MenuDiorama : MonoBehaviour
         }
     }
 
-    // ---- lightning: a jagged bolt behind the skyline, the whole field lit in flickers, thunder after ----
     static readonly Color BoltColor = new(0.75f, 0.85f, 1f);
 
     IEnumerator Storm()
@@ -634,7 +627,7 @@ public class MenuDiorama : MonoBehaviour
         {
             if (!GameSettings.Rain) { yield return new WaitForSeconds(2f); continue; }
             float dist = camOffset.magnitude + Random.Range(45f, 75f);
-            Vector3 ground = Far(dist, 0f, -8f, 38f);   // keep it right of the menu panel
+            Vector3 ground = Far(dist, 0f, -8f, 38f);
             const int n = 16;
             var pts = new Vector3[n];
             Vector3 p = ground + new Vector3(Random.Range(-10f, 10f), 75f, Random.Range(-4f, 4f));

@@ -107,7 +107,7 @@ public class Transport : MonoBehaviour
         Busy = true;
         var agent = GetComponent<NavMeshAgent>();
         if (agent.isOnNavMesh) agent.ResetPath();
-        var anim = GetComponentInChildren<Animator>();   // Skylift: drop + clamp arms clip
+        var anim = GetComponentInChildren<Animator>();
         if (anim != null && anim.runtimeAnimatorController != null && System.Array.Exists(anim.parameters, p => p.name == "Unload")) anim.SetTrigger("Unload");
         float high = flyer.hover;
         for (float t = 0f; t < 0.6f; t += Time.deltaTime) { flyer.hover = Mathf.Lerp(high, DropHover, t / 0.6f); yield return null; }

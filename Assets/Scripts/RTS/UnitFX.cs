@@ -435,9 +435,6 @@ public class LightPool : MonoBehaviour
     }
 }
 
-/// <summary>Running lights on unit models, picked by part name (works for any faction that names its parts):
-/// visors/cores/lenses flare on each shot, antenna tips blink, engine/fan/hover-pad glows brighten with speed,
-/// shin lights alternate while walking. Skips off-screen/fogged units.</summary>
 public class UnitLights : MonoBehaviour
 {
     static readonly int EmissionId = Shader.PropertyToID("_EmissionColor");
@@ -496,7 +493,7 @@ public class UnitLights : MonoBehaviour
         float shot = attacker != null ? Mathf.Clamp01(1f - (Time.time - attacker.LastShot) / 0.25f) : 0f;
         float drive = 0.6f + Mathf.Clamp01(speed / 8f) * 1.6f;
         bool walking = speed > 0.5f;
-        float vet = TryGetComponent(out Veterancy v) ? 1f + VeterancyData.Get.glowPerRank * v.Rank : 1f;   // keep the rank glow
+        float vet = TryGetComponent(out Veterancy v) ? 1f + VeterancyData.Get.glowPerRank * v.Rank : 1f;
         foreach (var (r, c, kind, side) in lights)
         {
             float k = kind switch

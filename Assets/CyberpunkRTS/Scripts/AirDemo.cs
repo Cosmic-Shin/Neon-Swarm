@@ -3,7 +3,6 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 #endif
 
-/// <summary>Test controls for the air demo: 1-6 build a flyer at the Aerie, right-click sends all flyers, L releases Locust drones.</summary>
 public class AirDemo : MonoBehaviour
 {
     public AirPad pad;

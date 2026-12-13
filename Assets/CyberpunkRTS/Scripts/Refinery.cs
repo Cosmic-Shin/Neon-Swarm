@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>Where harvesters dock to unload. One harvester docks at a time; others queue in front of the pad.</summary>
 public class Refinery : MonoBehaviour
 {
     public static readonly List<Refinery> All = new List<Refinery>();
@@ -14,7 +13,6 @@ public class Refinery : MonoBehaviour
     public float queueScale = 1f;
 
     readonly List<Harvester> queue = new List<Harvester>();
-    // GD5 edit: up to two docks. "Refinery_DockPoint2" sits in the Mk II add-on, so it's only used once that shows.
     readonly List<Transform> docks = new List<Transform>();
     readonly Dictionary<Transform, Harvester> occupant = new Dictionary<Transform, Harvester>();
 
@@ -41,7 +39,6 @@ public class Refinery : MonoBehaviour
         return null;
     }
 
-    /// <summary>A docked harvester faces into the refinery.</summary>
     public Quaternion DockFacing
     {
         get
@@ -56,17 +53,16 @@ public class Refinery : MonoBehaviour
         get { Vector3 d = dockPoint.position - transform.position; d.y = 0; return d.sqrMagnitude > 1e-4f ? d.normalized : transform.forward; }
     }
 
-    // GD5: a harvester is docked and unloading (BuildingLife animates the intake).
     public bool Busy { get { foreach (var o in occupant.Values) if (o && o.isActiveAndEnabled) return true; return false; } }
 
     public bool TryDock(Harvester h)
     {
         if (DockOf(h) != null) return true;
         queue.RemoveAll(q => !q);
-        if (queue.Count > 0 && queue[0] != h) { if (!queue.Contains(h)) queue.Add(h); return false; } // first come, first served
+        if (queue.Count > 0 && queue[0] != h) { if (!queue.Contains(h)) queue.Add(h); return false; }
         foreach (var d in docks)
         {
-            if (!d.gameObject.activeInHierarchy) continue; // Mk II dock not built yet
+            if (!d.gameObject.activeInHierarchy) continue;
             if (occupant.TryGetValue(d, out var o) && o && o.isActiveAndEnabled) continue;
             occupant[d] = h;
             queue.Remove(h);
@@ -90,8 +86,6 @@ public class Refinery : MonoBehaviour
         return dockPoint.position + (OutDir * (1.7f + 0.9f * (i / 2)) + side * ((i % 2 == 0) ? 0.6f : -0.6f)) * queueScale;
     }
 
-    /// <summary>GD5 edit: only refineries of the given team (a harvester never docks at an enemy's).
-    /// A real Data Refinery always wins; the Core Nexus's intake is only the fallback until one is built.</summary>
     public static Refinery FindNearest(Vector3 p, int team = 0)
     {
         Refinery best = null; float bd = float.MaxValue; bool bestIsHQ = true;

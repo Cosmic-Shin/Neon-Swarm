@@ -92,6 +92,7 @@ public class GoodSelectionManager : MonoBehaviour
 
     void Update()
     {
+        if (Health.Fallen.Contains(0)) { if (selected.Count > 0) DeselectAll(); return; }
         var mouse = Mouse.current;
         if (mouse == null) return;
         Vector2 mousePos = mouse.position.ReadValue();
@@ -258,6 +259,7 @@ public class GoodSelectionManager : MonoBehaviour
         if (Controls.Down(Act.Formation)) NextFormation();
         if (kb.escapeKey.wasPressedThisFrame) attackMoveArmed = patrolArmed = false;
         if (Controls.Down(Act.NextIdle)) NextIdle();
+        if (Controls.Down(Act.SelectArmy)) SelectArmy();
         if (!UnitsSelected) { attackMoveArmed = patrolArmed = false; return; }
         if (Controls.Down(Act.AttackMove)) ArmAttackMove();
         if (Controls.Down(Act.Patrol)) ArmPatrol();
@@ -300,6 +302,16 @@ public class GoodSelectionManager : MonoBehaviour
         if (u.TryGetComponent(out Harvester hv)) return hv.enabled && hv.state == Harvester.State.Idle;
         if (!u.TryGetComponent(out UnityEngine.AI.NavMeshAgent a) || !a.enabled || a.pathPending || a.hasPath) return false;
         return !u.TryGetComponent(out Attacker at) || !at.Busy;
+    }
+
+    public void SelectArmy()
+    {
+        var army = new List<SelectableUnit>();
+        foreach (var u in FindObjectsByType<SelectableUnit>(FindObjectsSortMode.None))
+            if (u.isActiveAndEnabled && !u.IsEnemy && !u.IsRemote && u.Data != null && u.Data.role != UnitData.Role.Worker
+                && u.TryGetComponent(out Health h) && h.enabled) army.Add(u);
+        if (army.Count == 0) { Alerts.Show("No army units", Alerts.Info, 1f); return; }
+        SelectOnly(army);
     }
 
     int idleCursor;

@@ -2,8 +2,6 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-// Moved out of HoloUI.cs unchanged: a MonoBehaviour needs its own file (same name) to be saved in scenes.
-/// <summary>Swaps a button's label colour so text stays readable on the bright pressed sprite.</summary>
 public class HoloLabelColor : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IPointerExitHandler
 {
     public Color normal = new Color32(237, 239, 247, 255);

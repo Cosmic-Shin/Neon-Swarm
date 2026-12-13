@@ -81,14 +81,11 @@ public class Attacker : MonoBehaviour
     void OnDisable() { Stats.Changed -= ForgetRange; All.Remove(this); }
     static readonly System.Collections.Generic.List<Attacker> All = new();
 
-    // Idle units guard the spot they stand on: they engage anything within GuardRadius, give up once the
-    // fight drifts too far from that spot, and walk back afterwards. Hits on a unit or building pull in
-    // idle units of the same side nearby (HelpRadius, bigger for buildings).
     const float GuardRadius = 28f, HelpUnit = 30f, HelpBuilding = 55f;
     Vector3? home;
     float leash;
     bool returning;
-    bool IsCreep => self.team == Creep.Team;   // creeps keep their own guard/return logic
+    bool IsCreep => self.team == Creep.Team;
     float IdleRadius => hold ? Range : IsCreep ? Range + aggroExtra : Mathf.Max(Range + aggroExtra, GuardRadius);
 
     void Engage(Health t, float leashFromHome)
@@ -144,7 +141,6 @@ public class Attacker : MonoBehaviour
             Engage(from, GuardRadius + Range + leashExtra);
     }
 
-    // an unordered chase ends: stop where we are so the next scan (or the walk home) starts right away
     void DropTarget() { target = null; if (!ordered && home != null && agent.isOnNavMesh) agent.ResetPath(); }
 
     bool IsMoving() => agent.enabled && (agent.pathPending || (agent.hasPath && agent.remainingDistance > agent.stoppingDistance + 0.5f));
@@ -174,16 +170,14 @@ public class Attacker : MonoBehaviour
                 if (IsMoving() && !returning) return;
                 bool scanned = Time.time >= nextScan;
                 var found = Scan(IdleRadius);
-                if (found != null && home is Vector3 hm && (AimPoint(found, hm) - hm).sqrMagnitude > leash * leash) found = null;   // past the leash: let it go
+                if (found != null && home is Vector3 hm && (AimPoint(found, hm) - hm).sqrMagnitude > leash * leash) found = null;
                 if (found != null) Engage(found, GuardRadius + Range + leashExtra);
                 else
                 {
-                    // fight over (a real scan found nothing): walk back to the guard spot, scanning on the way
-                    // (home is kept until we arrive, so a fight on the way back still returns to the original spot)
                     if (home is Vector3 back && scanned && !IsMoving())
                     {
                         bool arrived = (transform.position - back).sqrMagnitude <= 9f;
-                        if (arrived || returning || !agent.isOnNavMesh) { home = null; leash = 0f; returning = false; }   // home, or the walk got stuck
+                        if (arrived || returning || !agent.isOnNavMesh) { home = null; leash = 0f; returning = false; }
                         else { agent.SetDestination(back); returning = true; }
                     }
                     return;
@@ -200,7 +194,7 @@ public class Attacker : MonoBehaviour
         {
             if (hold && !ordered) { target = null; return; }
             if (!ordered && (home is Vector3 h
-                    ? (aim - h).sqrMagnitude > leash * leash      // guarding: chase while the enemy is near the guard spot
+                    ? (aim - h).sqrMagnitude > leash * leash
                     : dist > Range + leashExtra)) { DropTarget(); return; }
             if (agent.isOnNavMesh) agent.SetDestination(aim);
             return;
@@ -316,7 +310,7 @@ public class Attacker : MonoBehaviour
         Juice.Ring(ground, c, 1f, r, 0.4f, 0.4f);
         Juice.Flash(Flyer.Center(this), c, 6f, r * 2f, 0.3f);
         if (data.visual.impact != null) Fx.Spawn(data.visual.impact, ground, Quaternion.Euler(0f, Random.value * 360f, 0f), r);
-        if (Juice.Seen(ground)) Juice.Shake(ground, 0.2f);   // shock-field decal, ~2 m model -> radius r
+        if (Juice.Seen(ground)) Juice.Shake(ground, 0.2f);
         Sfx.At(Snd.Zap, ground, 0.8f);
 
         hits.Clear();
@@ -404,7 +398,7 @@ public class Attacker : MonoBehaviour
         Vector3 flat = at - from; flat.y = 0f;
         if (v.impact != null) Fx.Spawn(v.impact, at, Quaternion.identity, splash > 0f ? r * 0.6f : r);
         if (splash > 0f) Sfx.At(Snd.BoomSmall, at, 0.4f);
-        if (splash >= 3.5f && Juice.Seen(at)) Juice.Shake(at, 0.04f * splash);   // bombs and shells thump; rifles stay quiet
+        if (splash >= 3.5f && Juice.Seen(at)) Juice.Shake(at, 0.04f * splash);
         ImpactByWeapon(data.weapon, at, splash);
         if (t != null && !t.IsDead) UnitMotion.Knock(t, flat, 2f + 8f * Mathf.Clamp01(dmg / t.MaxHealth * 5f));
         bool rapid = data.attackCooldown < 1f;

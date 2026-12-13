@@ -413,7 +413,7 @@ public class FriendsPanel : MonoBehaviour
         var box = Box(canvas.transform, new Vector2(520f, 150f), "Tooltip");
         box.name = "MissedMail";
         box.anchorMin = box.anchorMax = Vector2.one;
-        box.anchoredPosition = new Vector2(-280f, -205f);   // below the player card
+        box.anchoredPosition = new Vector2(-280f, -205f);
         Label(box, "WHILE YOU WERE AWAY", new Vector2(0f, 42f), 24, TextAnchor.MiddleCenter, 480f).color = Color.white;
         Label(box, summary, new Vector2(0f, 8f), 20, TextAnchor.MiddleCenter, 480f).color = Dim;
         var go = box.gameObject;
@@ -438,7 +438,7 @@ public class FriendsPanel : MonoBehaviour
         var box = Box(canvas.transform, new Vector2(520f, 150f), "Tooltip");
         box.name = "FriendInvite";
         box.anchorMin = box.anchorMax = Vector2.one;
-        box.anchoredPosition = new Vector2(-280f, -205f);   // below the player card
+        box.anchoredPosition = new Vector2(-280f, -205f);
         Label(box, from.ToUpper() + " INVITED YOU", new Vector2(0f, 42f), 24, TextAnchor.MiddleCenter, 480f).color = Color.white;
         Label(box, "to room \"" + room + "\"", new Vector2(0f, 8f), 20, TextAnchor.MiddleCenter, 480f).color = Dim;
         var go = box.gameObject;

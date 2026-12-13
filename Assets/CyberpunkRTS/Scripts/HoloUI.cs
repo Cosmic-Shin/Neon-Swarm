@@ -3,15 +3,8 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-/// <summary>
-/// Chamfered Holo UI kit (Option A) for Neon Swarm.
-/// Sprites live in Assets/CyberpunkRTS/UI/Resources/HoloUI and load with HoloUI.Get("Btn_Normal").
-/// They are 2x sprites (PPU 200), so on a Canvas with Reference Pixels Per Unit = 100 they render at 1x.
-/// Most sprites include a soft glow margin (6-12 px) outside the visible edge; see HoloUI_manifest.json.
-/// </summary>
 public static class HoloUI
 {
-    // Palette
     public static readonly Color Cyan   = new Color32(0, 229, 212, 255);
     public static readonly Color Pink   = new Color32(255, 46, 151, 255);
     public static readonly Color Yellow = new Color32(255, 212, 0, 255);
@@ -25,7 +18,6 @@ public static class HoloUI
 
     static readonly Dictionary<string, Sprite> cache = new Dictionary<string, Sprite>();
 
-    /// <summary>GD5 edit: faction skin folder ("" or "Aegis/"); sprites load from HoloUI/<Skin><name> first, then the default set.</summary>
     public static string Skin = "";
 
     public static Sprite Get(string name)
@@ -39,7 +31,6 @@ public static class HoloUI
         return s;
     }
 
-    /// <summary>Sets a sliced sprite on an Image.</summary>
     public static Image SetSliced(Image img, string sprite, Color? tint = null)
     {
         if (!img) return null;
@@ -51,10 +42,8 @@ public static class HoloUI
         return img;
     }
 
-    /// <summary>Panel backgrounds: Panel_Modal, Panel_Frame, Panel_Frame_Pink, Panel_BuildBar, Panel_Minimap, Panel_Inset, Chip_*, Tooltip, Toast_*.</summary>
     public static Image StylePanel(Image img, string sprite = "Panel_Frame") => SetSliced(img, sprite);
 
-    /// <summary>Applies sprite-swap states to a Button (or Toggle) and its Image.</summary>
     public static void StyleButton(Selectable b, ButtonStyle style = ButtonStyle.Default)
     {
         if (!b) return;
@@ -83,7 +72,6 @@ public static class HoloUI
         swap.Refresh();
     }
 
-    /// <summary>Input field background (InputField or TMP_InputField: pass the Selectable).</summary>
     public static void StyleInput(Selectable field)
     {
         if (!field) return;
@@ -99,7 +87,6 @@ public static class HoloUI
         };
     }
 
-    /// <summary>Slider: dark track, tinted fill, glowing diamond handle.</summary>
     public static void StyleSlider(Slider s, Color? fill = null)
     {
         if (!s) return;
@@ -114,7 +101,6 @@ public static class HoloUI
         s.transition = Selectable.Transition.None;
     }
 
-    /// <summary>Health / power / progress bar: background + tinted fill.</summary>
     public static void StyleBar(Image background, Image fill, Color fillColor)
     {
         SetSliced(background, "Bar_BG");
@@ -123,10 +109,8 @@ public static class HoloUI
 
     public enum CardState { Normal, Hover, Selected, Building, Locked, Empty }
 
-    /// <summary>Build bar card background for a state. Locked cards should also show Card_LockedStripes (Tiled).</summary>
     public static void StyleCard(Image img, CardState state) => SetSliced(img, "Card_" + state);
 
-    /// <summary>Adds a tiled stripe overlay (for locked cards). Returns the overlay Image.</summary>
     public static Image AddLockedStripes(RectTransform card)
     {
         var go = new GameObject("LockedStripes", typeof(RectTransform), typeof(Image));
@@ -139,7 +123,6 @@ public static class HoloUI
         return img;
     }
 
-    /// <summary>Adds the two corner brackets (top-right + bottom-left) used on big panels.</summary>
     public static void AddCornerBrackets(RectTransform panel, Color color, float size = 28f, float outset = 2f)
     {
         MakeBracket(panel, color, size, new Vector2(1, 1), new Vector2(outset, outset), -90f);
@@ -152,7 +135,7 @@ public static class HoloUI
         var rt = (RectTransform)go.transform;
         rt.SetParent(parent, false);
         rt.anchorMin = rt.anchorMax = anchor; rt.pivot = new Vector2(0.5f, 0.5f);
-        float full = size * (64f / 48f);           // sprite has an 8px glow margin around a 48px L
+        float full = size * (64f / 48f);
         rt.sizeDelta = new Vector2(full, full);
         float half = full * 0.5f - size * (8f / 48f);
         rt.anchoredPosition = new Vector2(anchor.x > 0.5f ? -half : half, anchor.y > 0.5f ? -half : half) + offset;

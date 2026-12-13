@@ -28,9 +28,12 @@ public static class GameSettings
     public static bool EdgeScroll = Get("edge", 1f) > 0.5f, InvertZoom = Get("invZoom", 0f) > 0.5f, ConfirmSell = Get("confirmSell", 1f) > 0.5f, ShowFps = Get("fps", 0f) > 0.5f;
     public static float ZoomSpeed = Get("zoom", 1f);
     public static readonly string[] HealthBarModes = { "ALWAYS", "DAMAGED", "SELECTED" };
-    public static int HealthBars = (int)Get("hpBars", 1);   // 1 = damaged or selected (the old behaviour)
+    public static int HealthBars = (int)Get("hpBars", 1);
     public static readonly (string name, int fps)[] FrameLimits = { ("VSYNC", -1), ("30", 30), ("60", 60), ("120", 120), ("144", 144), ("UNLIMITED", 0) };
     public static int FrameLimit = (int)Get("frameLimit", 0);
+    public static readonly int[] AutoSaveOptions = { 0, 2, 5, 10 };
+    public static int AutoSave = (int)Get("autosave", 2);
+    public static int AutoSaveMinutes => AutoSaveOptions[Mathf.Clamp(AutoSave, 0, AutoSaveOptions.Length - 1)];
 
     public static void ApplyFrameRate()
     {
@@ -62,7 +65,7 @@ public static class GameSettings
         Set("rain", Rain ? 1f : 0f); Set("dmgNumbers", DamageNumbers ? 1f : 0f);
         Set("bloom", BloomLevel); Set("postfx", PostFX ? 1f : 0f); Set("neon", NeonColours); Set("calm", ReduceFlashing ? 1f : 0f); Set("fog", FogColor); Set("cvd", ColorBlind ? 1f : 0f);
         Set("edge", EdgeScroll ? 1f : 0f); Set("invZoom", InvertZoom ? 1f : 0f); Set("confirmSell", ConfirmSell ? 1f : 0f); Set("fps", ShowFps ? 1f : 0f);
-        Set("zoom", ZoomSpeed); Set("hpBars", HealthBars); Set("frameLimit", FrameLimit);
+        Set("zoom", ZoomSpeed); Set("hpBars", HealthBars); Set("frameLimit", FrameLimit); Set("autosave", AutoSave);
         PlayerPrefs.Save();
         Apply();
     }
@@ -71,7 +74,7 @@ public static class GameSettings
     {
         AudioListener.volume = Master;
         if (Quality >= 0 && Quality < QualitySettings.names.Length && QualitySettings.GetQualityLevel() != Quality) QualitySettings.SetQualityLevel(Quality, true);
-        ApplyFrameRate();   // after the quality level, which resets vSync
+        ApplyFrameRate();
         ApplyPostFX();
         ApplyTeamColors();
         Changed?.Invoke();
@@ -155,7 +158,6 @@ public class SettingsPanel : MonoBehaviour
         HoloSkin.Modal(box);
         HoloSkin.Title(Label(box, "SETTINGS", new Vector2(0f, 395f), 34, TextAnchor.MiddleCenter, 1100f), 1160f);
 
-        // divider between the two columns
         var split = new GameObject("Divider", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
         split.transform.SetParent(box, false);
         split.rectTransform.anchoredPosition = new Vector2(0f, 10f);
@@ -172,7 +174,6 @@ public class SettingsPanel : MonoBehaviour
         }
         string OnOff(bool on) => on ? "ON" : "OFF";
 
-        // ---- left: sound and picture
         var col = Column(-305f);
         float y = Top;
         Section(col, "AUDIO", ref y);
@@ -204,7 +205,6 @@ public class SettingsPanel : MonoBehaviour
         Cycle(col, "Rain", ref y, () => OnOff(GameSettings.Rain), () => GameSettings.Rain = !GameSettings.Rain);
         Cycle(col, "Screen shake", ref y, () => OnOff(GameSettings.Shake), () => GameSettings.Shake = !GameSettings.Shake);
 
-        // ---- right: how the game plays
         col = Column(305f);
         y = Top;
         Section(col, "CAMERA & CONTROLS", ref y);
@@ -223,6 +223,8 @@ public class SettingsPanel : MonoBehaviour
             () => GameSettings.HealthBars = (GameSettings.HealthBars + 1) % GameSettings.HealthBarModes.Length);
         Cycle(col, "Damage numbers", ref y, () => OnOff(GameSettings.DamageNumbers), () => GameSettings.DamageNumbers = !GameSettings.DamageNumbers);
         Cycle(col, "Confirm before selling", ref y, () => OnOff(GameSettings.ConfirmSell), () => GameSettings.ConfirmSell = !GameSettings.ConfirmSell);
+        Cycle(col, "Autosave (offline)", ref y, () => GameSettings.AutoSaveMinutes == 0 ? "OFF" : $"EVERY {GameSettings.AutoSaveMinutes} MIN",
+            () => GameSettings.AutoSave = (GameSettings.AutoSave + 1) % GameSettings.AutoSaveOptions.Length);
 
         Section(col, "ACCESSIBILITY", ref y);
         Cycle(col, "Reduce flashing", ref y, () => OnOff(GameSettings.ReduceFlashing), () => GameSettings.ReduceFlashing = !GameSettings.ReduceFlashing);
@@ -301,8 +303,7 @@ public class SettingsPanel : MonoBehaviour
         y -= RowStep;
     }
 
-    // row layout inside a 560-wide column: name on the left, every control in the same right-hand slot
-    const float RowStep = 49f, Top = 332f, LabelLeft = -275f, ControlLeft = 30f, ControlRight = 275f;
+    const float RowStep = 46f, Top = 332f, LabelLeft = -275f, ControlLeft = 30f, ControlRight = 275f;
 
     static void RowLabel(Transform box, string name, float y)
     {
@@ -312,7 +313,7 @@ public class SettingsPanel : MonoBehaviour
 
     static void Section(Transform box, string title, ref float y)
     {
-        if (y < Top) y -= 10f;   // extra gap above every section but the first
+        if (y < Top) y -= 10f;
         var t = Label(box, title, new Vector2(0f, y), 17, TextAnchor.MiddleLeft, ControlRight - LabelLeft);
         t.font = HoloSkin.BoldFont != null ? HoloSkin.BoldFont : t.font;
         t.color = Cyan;
@@ -354,7 +355,6 @@ public class SettingsPanel : MonoBehaviour
     public static void Stretch(RectTransform r) { r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one; r.offsetMin = r.offsetMax = Vector2.zero; }
 }
 
-// Settings > Show FPS: small readout in the top-left corner, every scene
 public class FpsCounter : MonoBehaviour
 {
     float smoothed = 1f / 60f;

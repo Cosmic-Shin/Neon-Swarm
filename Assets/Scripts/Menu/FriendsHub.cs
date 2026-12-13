@@ -18,12 +18,11 @@ public static class FriendsHub
     public static string LastError { get; private set; }
     public static string CurrentRoom => me.room;
     public static event Action Changed;
-    public static event Action<string, string, string> Invited;   // from, room, host region
+    public static event Action<string, string, string> Invited;
     public static event Action<string, string> Messaged;
 
-    // History = my protected inbox + sent lists, written by the SendMail Cloud Code script, so offline messages arrive on next sync
     public static readonly Dictionary<string, List<(bool mine, string text, long at)>> Chats = new();
-    public static event Action<string> MissedMail;   // once after sign-in: "name sent you 2 messages"
+    public static event Action<string> MissedMail;
     public static int Unread(string id)
     {
         if (!Chats.TryGetValue(id, out var c)) return 0;
@@ -48,7 +47,7 @@ public static class FriendsHub
     static void AddLine(string id, bool mine, string text, long at)
     {
         if (!Chats.TryGetValue(id, out var c)) Chats[id] = c = new();
-        foreach (var m in c) if (Math.Abs(m.at - at) < 5000 && m.mine == mine && m.text == text) return;   // live copy vs stored copy
+        foreach (var m in c) if (Math.Abs(m.at - at) < 5000 && m.mine == mine && m.text == text) return;
         c.Add((mine, text, at));
         c.Sort((a, b) => a.at.CompareTo(b.at));
     }
@@ -237,7 +236,6 @@ public static class FriendsHub
         catch (Exception e) { Debug.LogWarning(e); return "Couldn't send, try again."; }
         AddLine(id, true, text, at);
         Changed?.Invoke();
-        // live push is just a fast path; an offline friend gets it from their inbox on their next sync
         try { await Service.MessageAsync(id, new Note { text = text, at = at }); }
         catch (Exception e) { Debug.Log("live message not delivered (friend offline?): " + e.Message); }
         return null;

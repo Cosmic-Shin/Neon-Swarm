@@ -2,13 +2,6 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>
-/// Hive Aerie: builds air units and launches them. Produce(i) pays credits, waits the build time,
-/// then the hatch doors swing open, the lift raises the new flyer out of the shaft, it takes off
-/// to the rally point, and the hatch closes again. Production queues.
-/// Upgrades (BuildingUpgrade): Mk II builds 25% faster; Mk III adds the Titan Mooring Mast, where titans
-/// (Jellyfish Dreadnought, Moth Mothership, Manta Leviathan) are assembled and released instead of using the hatch.
-/// </summary>
 public class AirPad : MonoBehaviour
 {
     [System.Serializable]

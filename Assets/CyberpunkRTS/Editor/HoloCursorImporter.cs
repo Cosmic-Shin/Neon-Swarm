@@ -1,7 +1,6 @@
 using UnityEditor;
 using UnityEngine;
 
-/// <summary>Import settings for Assets/CyberpunkRTS/UI/Resources/HoloCursors (Unity "Cursor" texture type).</summary>
 public class HoloCursorImporter : AssetPostprocessor
 {
     public const string Folder = "Assets/CyberpunkRTS/UI/Resources/HoloCursors";
@@ -10,7 +9,7 @@ public class HoloCursorImporter : AssetPostprocessor
     {
         if (!assetPath.Replace('\\', '/').StartsWith(Folder + "/")) return;
         var ti = (TextureImporter)assetImporter;
-        ti.textureType = TextureImporterType.Cursor;   // readable, RGBA32, no mips
+        ti.textureType = TextureImporterType.Cursor;
         ti.alphaIsTransparency = true;
         ti.mipmapEnabled = false;
         ti.isReadable = true;

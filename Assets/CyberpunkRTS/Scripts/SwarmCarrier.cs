@@ -1,6 +1,5 @@
 using UnityEngine;
 
-/// <summary>Locust Swarm Carrier: Release() launches mini attack drones that orbit the carrier, then burn out.</summary>
 public class SwarmCarrier : MonoBehaviour
 {
     public int dronesPerRelease = 6;
@@ -22,7 +21,7 @@ public class SwarmCarrier : MonoBehaviour
         for (int i = 0; i < dronesPerRelease; i++)
         {
             var d = Instantiate(dronePrefab, transform.position, transform.rotation);
-            var fu = d.GetComponent<FlyingUnit>(); if (fu) Destroy(fu);   // drones follow the carrier instead
+            var fu = d.GetComponent<FlyingUnit>(); if (fu) Destroy(fu);
             var tm = d.GetComponent<TeamMember>(); if (tm && team) tm.team = team.team;
             var s = d.AddComponent<LocustSwarmDrone>();
             s.carrier = transform; s.angle = i * 360f / dronesPerRelease; s.radius = orbitRadius * Random.Range(0.8f, 1.2f); s.life = droneLifetime;

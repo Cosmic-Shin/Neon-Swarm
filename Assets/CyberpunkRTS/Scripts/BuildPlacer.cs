@@ -4,11 +4,6 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 #endif
 
-/// <summary>
-/// Building placement: pick a building (number keys), a hologram ghost follows the mouse on a grid,
-/// green = valid / red = blocked, R rotates, left-click places (pays credits and starts a ConstructionSite),
-/// right-click or Esc cancels. Hold Shift to keep placing the same building.
-/// </summary>
 public class BuildPlacer : MonoBehaviour
 {
     [System.Serializable] public class Entry { public GameObject prefab; public int cost = 500; public float buildTime = 12f; }
@@ -93,7 +88,7 @@ public class BuildPlacer : MonoBehaviour
     {
         Vector3 c = p + boundsOffset;
         Vector3 he = new Vector3(halfExtents.x * 0.9f, halfExtents.y * 0.45f, halfExtents.z * 0.9f);
-        c.y = he.y + 0.1f;   // keep the test box above the ground plane
+        c.y = he.y + 0.1f;
         if (Physics.CheckBox(c, he, Quaternion.identity, ~0, QueryTriggerInteraction.Ignore)) return false;
         var mine = new Bounds(c, he * 2f);
         foreach (var s in ConstructionSite.All) if (s && s.WorldBounds.Intersects(mine)) return false;

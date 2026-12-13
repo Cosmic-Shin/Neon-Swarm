@@ -176,7 +176,7 @@ public partial class RoomState
                 SavedResearch.Set(slot, ResearchIds(team));
             }
             if (!lobbyBot && !Bot[slot] && Runner.SimulationTime - AwaySince[slot] >= BotDelay) { Bot.Set(slot, true); RPC_Notice(slot, 1); }
-            if ((Bot[slot] || lobbyBot) && !brains.ContainsKey(slot) && MatchManager.Instance != null && MatchManager.Instance.IntroDone)
+            if ((Bot[slot] || lobbyBot) && !brains.ContainsKey(slot) && MatchManager.Instance != null && MatchManager.Instance.IntroDone && Health.HasHQ(team))
                 brains[slot] = MatchManager.Instance.MakeBot(team, Bases[slot], lobbyBot ? BotNames[BotLevels[slot]] : "Normal", lobbyBot);
         }
     }

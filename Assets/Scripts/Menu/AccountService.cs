@@ -11,7 +11,6 @@ public static class AccountService
     public static bool SignedIn =>
         UnityServices.State == ServicesInitializationState.Initialized && AuthenticationService.Instance.IsSignedIn;
 
-    // Display name others see (UGS player name minus its #1234 tag); the login username never changes.
     public static string Name => FriendsHub.MyTag is { } t && t.IndexOf('#') > 0 ? t[..t.IndexOf('#')] : Username;
 
     public static string ValidateName(string name)
@@ -25,7 +24,6 @@ public static class AccountService
     public static bool Remember { get => PlayerPrefs.GetInt(RememberKey, 1) == 1; set => PlayerPrefs.SetInt(RememberKey, value ? 1 : 0); }
     public static string LastUser => PlayerPrefs.GetString(UserKey, "");
 
-    // Remember me: UGS caches a session token (never the password); anonymous sign-in with it restores that account.
     public static async Task<bool> Resume()
     {
         await Init();

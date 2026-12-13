@@ -27,6 +27,9 @@ public class MatchManager : MonoBehaviour
     bool spectating;
     Button spectateButton, playAgainButton;
     Text spectateBanner, statsNames;
+    RectTransform statsTable;
+    MatchGraphs graphs;
+    Button graphsButton;
     readonly Text[] statsColumns = new Text[MatchStats.Headers.Length];
 
     System.Collections.IEnumerator Start()
@@ -320,9 +323,9 @@ public class MatchManager : MonoBehaviour
         nextCheck = Time.time + 0.5f;
         var sides = new HashSet<int>();
         bool mine = false;
-        foreach (var s in Structure.All) if (s != null && !s.Health.IsDead && s.Health.team != Creep.Team) { sides.Add(Skirmish.SideOf(s.Health.team)); mine |= s.Health.team == 0; }
-        foreach (var c in Construction.All) { int t = TeamEconomy.TeamOf(c); sides.Add(Skirmish.SideOf(t)); mine |= t == 0; }
-        if (!mine) End("DEFEAT", "All your buildings were destroyed.");
+        foreach (var s in Structure.All) if (s != null && !s.Health.IsDead && s.Health.team != Creep.Team && !Health.Fallen.Contains(s.Health.team)) { sides.Add(Skirmish.SideOf(s.Health.team)); mine |= s.Health.team == 0; }
+        foreach (var c in Construction.All) { int t = TeamEconomy.TeamOf(c); if (Health.Fallen.Contains(t)) continue; sides.Add(Skirmish.SideOf(t)); mine |= t == 0; }
+        if (!mine) End("DEFEAT", "Your Core was destroyed and your base lost all power.");
         else if (sides.Count == 1) End("VICTORY", "Every enemy base is destroyed.");
         else if (Skirmish.Minutes > 0 && SkirmishTimeLeft <= 0f) SkirmishTimeUp();
     }
@@ -384,6 +387,7 @@ public class MatchManager : MonoBehaviour
 #if DEVELOPMENT_BUILD || UNITY_EDITOR
         if (Net.InMatch) LogState();
 #endif
+        if (!over) MatchStats.Tick();
         if (Skirmish.Active && !Net.InMatch) { UpdateSkirmish(); return; }
         if (!Net.InMatch || (over && !spectating)) return;
         var room = RoomState.Instance;
@@ -409,7 +413,7 @@ public class MatchManager : MonoBehaviour
         var sides = new HashSet<int>();
         foreach (int t in standing) sides.Add(Side(t));
         if (spectating) { if (sides.Count <= 1) End("MATCH OVER", Winner(sides)); return; }
-        if (!standing.Contains(0)) { Defeat("All your buildings were destroyed."); return; }
+        if (!standing.Contains(0)) { Defeat("Your Core was destroyed and your base lost all power."); return; }
         if (sides.Count > 1) hadOpponent = true;
         else if (hadOpponent) End("VICTORY", "Every enemy base is destroyed.");
     }
@@ -424,7 +428,7 @@ public class MatchManager : MonoBehaviour
     {
         var teams = new HashSet<int>();
         foreach (var e in NetEntity.All)
-            if (e != null && !e.IsDead && e.TryGetComponent(out Structure _)) teams.Add(e.Health.team);
+            if (e != null && !e.IsDead && e.TryGetComponent(out Structure _) && !Health.Fallen.Contains(e.Health.team)) teams.Add(e.Health.team);
         return teams;
     }
 
@@ -486,6 +490,7 @@ public class MatchManager : MonoBehaviour
         if (spectateBanner == null) BuildEndScreen();
         if (title != "DISCONNECTED") RoomService.ForgetRejoin();
         if (!recorded && (title == "VICTORY" || title == "DEFEAT")) { recorded = true; RecordResult(title == "VICTORY"); }
+        if (!over) MatchStats.Tick(force: true);
         over = true;
         spectating = false;
         spectateBanner.gameObject.SetActive(false);
@@ -504,6 +509,8 @@ public class MatchManager : MonoBehaviour
         else if (Skirmish.Active && !Tutorial.Active && !Net.InMatch && title != "DISCONNECTED") { again = true; playAgainButton.GetComponentInChildren<Text>().text = "PLAY AGAIN"; }
         playAgainButton.gameObject.SetActive(again);
         var row = new System.Collections.Generic.List<Button>();
+        ShowGraphs(false);
+        row.Add(graphsButton);
         if (canSpectate) row.Add(spectateButton);
         if (again) row.Add(playAgainButton);
         row.Add(endButton);
@@ -618,7 +625,7 @@ public class MatchManager : MonoBehaviour
             Vector3 from = CameraPan.LookingAt;
             float slow = Net.InMatch ? 1f : 0.3f, before = Time.timeScale;
             Time.timeScale = slow;
-            for (float t = 0f; t < 1.6f; t += Time.unscaledDeltaTime)
+            for (float t = 0f; t < 1.6f || (Health.Collapsing && t < 7f); t += Time.unscaledDeltaTime)
             {
                 float k = Mathf.Clamp01(t / 0.6f);
                 CameraPan.LookAt(Vector3.Lerp(from, boom, k * k * (3f - 2f * k)));
@@ -662,8 +669,9 @@ public class MatchManager : MonoBehaviour
 
     void Defeat(string why)
     {
-        foreach (var e in NetEntity.All.ToArray())
-            if (e != null && !e.IsRemote) e.Despawn(0f);
+        if (!Health.Fallen.Contains(0))
+            foreach (var e in NetEntity.All.ToArray())
+                if (e != null && !e.IsRemote) e.Despawn(0f);
         var others = new HashSet<int>();
         foreach (int t in TeamsWithBuildings()) if (t != 0) others.Add(Side(t));
         End("DEFEAT", why, others.Count > 1);
@@ -720,6 +728,15 @@ public class MatchManager : MonoBehaviour
         playAgainButton.GetComponentInChildren<Text>().text = "PLAY AGAIN";
         playAgainButton.gameObject.SetActive(false);
 
+        graphsButton = Instantiate(endButton, endButton.transform.parent);
+        graphsButton.name = "GraphsButton";
+        graphsButton.onClick = new Button.ButtonClickedEvent();
+        graphsButton.onClick.AddListener(() => ShowGraphs(!graphs.gameObject.activeSelf));
+        graphs = MatchGraphs.Build(endPanel.transform, endDetail.font, TeamName);
+        statsTable = new GameObject("StatsTable", typeof(RectTransform)).GetComponent<RectTransform>();
+        statsTable.SetParent(endPanel.transform, false);
+        ShowGraphs(false);
+
         const float nameWidth = 340f, statWidth = 170f;
         float left = -(nameWidth + statWidth * statsColumns.Length) / 2f;
         statsNames = Column(left + nameWidth / 2f, nameWidth, "PLAYER", TextAnchor.UpperLeft);
@@ -734,12 +751,26 @@ public class MatchManager : MonoBehaviour
         spectateBanner.gameObject.SetActive(false);
     }
 
+    void ShowGraphs(bool on)
+    {
+        graphs.Show(on);
+        statsTable.gameObject.SetActive(!on);
+        graphsButton.GetComponentInChildren<Text>().text = on ? "TABLE" : "GRAPHS";
+    }
+
+    string TeamName(int team)
+    {
+        if (Net.Online && RoomState.Instance is RoomState room) return room.NameOf(Net.ToSlot(team));
+        if (team == 0) return "You";
+        return Skirmish.Opponents.Find(o => o.team == team)?.Name ?? $"Team {team}";
+    }
+
     Text Column(float x, float width, string header, TextAnchor align)
     {
-        var head = MakeText(endPanel.transform, header, 20, align == TextAnchor.UpperLeft ? TextAnchor.MiddleLeft : TextAnchor.MiddleCenter, new Color(0.6f, 0.68f, 0.8f));
+        var head = MakeText(statsTable, header, 20, align == TextAnchor.UpperLeft ? TextAnchor.MiddleLeft : TextAnchor.MiddleCenter, new Color(0.6f, 0.68f, 0.8f));
         head.rectTransform.anchoredPosition = new Vector2(x, 160f);
         head.rectTransform.sizeDelta = new Vector2(width, 56f);
-        var body = MakeText(endPanel.transform, "", 26, align, Color.white);
+        var body = MakeText(statsTable, "", 26, align, Color.white);
         body.rectTransform.pivot = new Vector2(0.5f, 1f);
         body.rectTransform.anchoredPosition = new Vector2(x, 120f);
         body.rectTransform.sizeDelta = new Vector2(width, 360f);

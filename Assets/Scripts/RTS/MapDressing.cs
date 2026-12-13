@@ -35,7 +35,6 @@ public class MapDressing : MonoBehaviour
         CorpZones();
     }
 
-    // ---- corp districts: a capture halo under each site (owner colour, fills while being taken) + a patrol drone over the plaza ----
     readonly List<(OutpostCapture site, Material halo, Material ring)> corpZones = new();
     readonly List<(Transform t, Vector3 centre, float radius, float speed, float phase)> drones = new();
 

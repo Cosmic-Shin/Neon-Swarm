@@ -25,11 +25,6 @@ public enum CursorKind
         ScrollDownLeft
 }
 
-/// <summary>
-/// Neon Swarm cursor set ("Anime Shard"). Textures load from Resources/HoloCursors/Cursor_[Kind]_[32|48|64].
-/// Call CursorManager.Set(CursorKind.Attack) whenever the context under the mouse changes (cheap if unchanged).
-/// Size: 0 = auto (32 below 1440p, 48 up to 4K, 64 at 4K+), or 32 / 48 / 64. Saved in PlayerPrefs "CursorSize".
-/// </summary>
 public class CursorManager : MonoBehaviour
 {
     public static CursorManager Instance { get; private set; }
@@ -85,14 +80,12 @@ public class CursorManager : MonoBehaviour
         Apply(CursorKind.Default, true);
     }
 
-    /// <summary>Change the cursor. Safe to call every frame.</summary>
     public static void Set(CursorKind kind)
     {
         if (!Instance) Boot();
         Instance.Apply(kind, false);
     }
 
-    /// <summary>Edge-scroll cursor from a scroll direction (x = right, y = up). Zero vector = Default.</summary>
     public static void SetScroll(Vector2 dir)
     {
         if (dir.sqrMagnitude < 0.01f) { Set(CursorKind.Default); return; }
@@ -105,7 +98,6 @@ public class CursorManager : MonoBehaviour
         Set(k);
     }
 
-    /// <summary>0 = auto, otherwise 32 / 48 / 64. Persists and re-applies immediately.</summary>
     public static void SetSizePreference(int px)
     {
         PlayerPrefs.SetInt(PrefKey, px);
@@ -137,7 +129,7 @@ public class CursorManager : MonoBehaviour
 
     Texture2D Load(CursorKind kind, int size)
     {
-        string skin = HoloUI.Skin;   // GD5 edit: faction cursor set (HoloCursors/Aegis/...) with the default as fallback
+        string skin = HoloUI.Skin;
         if (cache.TryGetValue((skin, kind, size), out var t) && t) return t;
         if (skin.Length > 0) t = Resources.Load<Texture2D>($"HoloCursors/{skin}Cursor_{kind}_{size}");
         if (!t) t = Resources.Load<Texture2D>($"HoloCursors/Cursor_{kind}_{size}");

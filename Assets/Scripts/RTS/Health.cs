@@ -149,7 +149,8 @@ public class Health : MonoBehaviour
         if (scenery) Sfx.At(Snd.WallBreak, transform.position);
         if (team == 0)
         {
-            if (TryGetComponent(out Structure s)) { Alerts.Show($"Building destroyed: {s.Name}", Alerts.Bad); Juice.EdgeFlash(Juice.Danger, s.isHQ ? 0.8f : 0.5f); }
+            if (Fallen.Contains(0)) { }
+            else if (TryGetComponent(out Structure s)) { Alerts.Show($"Building destroyed: {s.Name}", Alerts.Bad); Juice.EdgeFlash(Juice.Danger, s.isHQ ? 0.8f : 0.5f); }
             else Alerts.Show("Unit lost", Alerts.Bad, 5f);
             MatchStats.Add(TryGetComponent(out Structure _) ? MatchStats.Kind.BuildingsLost : MatchStats.Kind.UnitsLost);
         }
@@ -158,5 +159,50 @@ public class Health : MonoBehaviour
         if (TryGetComponent(out SelectableUnit unit)) { unit.HideRing(); if (unit.TryGetComponent(out UnitMarker marker)) marker.Remove(); Sfx.At(Snd.BoomSmall, transform.position, 0.7f); }
         if (TryGetComponent(out UnitDeath death)) PlayDeath(death);
         else Net.Destroy(gameObject);
+        if (TryGetComponent(out Structure hq) && hq.isHQ) Collapse(team, transform.position);
     }
+
+    public static readonly HashSet<int> Fallen = new();
+    public static bool Collapsing => chains > 0;
+    static int chains;
+
+    [RuntimeInitializeOnLoadMethod]
+    static void ResetOnLoad() => UnityEngine.SceneManagement.SceneManager.sceneLoaded += (_, _) => { Fallen.Clear(); chains = 0; };
+
+    public static bool HasHQ(int team)
+    {
+        foreach (var h in All) if (h != null && h.team == team && !h.IsDead && h.TryGetComponent(out Structure s) && s.isHQ) return true;
+        return false;
+    }
+
+    static void Collapse(int team, Vector3 from)
+    {
+        if (team == Creep.Team || HasHQ(team) || !Fallen.Add(team)) return;
+        if (team == 0) Alerts.Show("Core destroyed: base power lost!", Alerts.Bad);
+        foreach (var ai in FindObjectsByType<AIPlayer>(FindObjectsSortMode.None)) if (ai.team == team) ai.enabled = false;
+        var doomed = new List<Health>();
+        foreach (var h in All)
+            if (h != null && h.team == team && !h.IsDead && h.TryGetComponent(out Structure _))
+            {
+                doomed.Add(h);
+                if (h.TryGetComponent(out Turret t)) t.enabled = false;
+                if (h.TryGetComponent(out Building b)) b.enabled = false;
+            }
+        doomed.Sort((a, b) => (a.transform.position - from).sqrMagnitude.CompareTo((b.transform.position - from).sqrMagnitude));
+        new GameObject("CoreCollapse").AddComponent<CollapseChain>().StartCoroutine(Chain(doomed));
+    }
+
+    static System.Collections.IEnumerator Chain(List<Health> doomed)
+    {
+        chains++;
+        float gap = Mathf.Min(0.4f, 5f / Mathf.Max(1, doomed.Count));
+        yield return new WaitForSecondsRealtime(0.6f);
+        foreach (var h in doomed)
+        {
+            if (h != null && !h.IsDead) { h.TakeDamage(1e9f); yield return new WaitForSecondsRealtime(gap); }
+        }
+        chains--;
+    }
+
+    class CollapseChain : MonoBehaviour { }
 }

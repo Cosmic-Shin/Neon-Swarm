@@ -77,7 +77,6 @@ public class RoomService : MonoBehaviour
         return await StartRoom(room, true, !friendsOnly);
     }
 
-    // region: the host's Photon region (from an invite / friend presence); null = our best region
     public Task<string> Join(string room, string region = null) => StartRoom(room, false, region: region);
 
     static Fusion.Photon.Realtime.FusionAppSettings InRegion(string region)
@@ -175,7 +174,7 @@ public class RoomService : MonoBehaviour
 
     async Task<string> EnterRoom(string room, bool create, bool visible, int scene, string region)
     {
-        if (inRoom || (region != null && Runner && Region != region)) await Leave();   // e.g. accepting an invite while in another room, or the host is in another region
+        if (inRoom || (region != null && Runner && Region != region)) await Leave();
         if (!Runner) Runner = NewRunner();
         var result = await Runner.StartGame(new StartGameArgs
         {

@@ -2,13 +2,6 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>
-/// Death handling for the Cyberpunk RTS kit.
-///  BreakApart        - small/medium units: child meshes become physics debris.
-///  AnimateThenWreck  - heavy/elite units: plays the "Die" trigger, then swaps to the wreck prefab.
-///  SwapToWreck       - buildings: short shake + sink, then swaps to the wreck prefab.
-/// All modes flicker and fade the neon emission to black. Call Die() when HP hits 0.
-/// </summary>
 public class UnitDeath : MonoBehaviour
 {
     public enum DeathMode { BreakApart, AnimateThenWreck, SwapToWreck }
@@ -50,7 +43,6 @@ public class UnitDeath : MonoBehaviour
     bool _dead;
     public bool IsDead => _dead;
 
-    /// <summary>GD5 edit: return true to take over removing the object (networked objects get despawned).</summary>
     public static System.Func<GameObject, bool> RemoveHook;
 
     void Remove()
@@ -65,7 +57,6 @@ public class UnitDeath : MonoBehaviour
         _dead = true;
         foreach (var b in disableOnDeath) if (b) b.enabled = false;
         foreach (var c in GetComponentsInChildren<Collider>()) c.enabled = false;
-        // GD5: the death flash is sized to what died (a fixed 4 m ring covered whole fights of small units)
         float flashSize = Mathf.Clamp(ConstructionSite.RendererBounds(gameObject).extents.magnitude / 2.5f, 0.35f, 2.5f);
         foreach (var fx in spawnOnDeath) if (fx) { var go = Instantiate(fx, transform.position, Quaternion.identity); if (go.TryGetComponent(out DeathFlash df)) df.size = flashSize; }
         StartCoroutine(FadeEmission(GetComponentsInChildren<Renderer>()));
@@ -172,7 +163,6 @@ public class UnitDeath : MonoBehaviour
     }
 }
 
-// A broken-off piece: chars to black, settles, then sinks into the ground while shrinking.
 public class DebrisPiece : MonoBehaviour
 {
     static readonly int ColorId = Shader.PropertyToID("_Color");
@@ -184,7 +174,7 @@ public class DebrisPiece : MonoBehaviour
         Char();
         float settle = Mathf.Min(2.5f, lifetime);
         yield return new WaitForSeconds(settle);
-        if (TryGetComponent(out Rigidbody rb)) rb.isKinematic = true; // at rest: no more physics, can't be kicked around
+        if (TryGetComponent(out Rigidbody rb)) rb.isKinematic = true;
         yield return new WaitForSeconds(lifetime - settle);
 
         Vector3 s0 = transform.localScale, p0 = transform.position;
@@ -199,7 +189,6 @@ public class DebrisPiece : MonoBehaviour
         Destroy(gameObject);
     }
 
-    // Burnt look: darker base colour, no neon.
     void Char()
     {
         if (!TryGetComponent(out Renderer r)) return;

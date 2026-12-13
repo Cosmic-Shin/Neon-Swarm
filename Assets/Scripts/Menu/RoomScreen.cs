@@ -72,7 +72,7 @@ public class RoomScreen : MonoBehaviour
                 int mine = r.SlotOf(r.Runner.LocalPlayer);
                 if (slot != mine) { r.NextFaction(); return; }
                 int count = Mathf.Max(1, Faction.All.Length);
-                FactionPicker.Show(transform, r.FactionOf(mine), want => { int steps = (want - r.FactionOf(mine) + count) % count; for (int n = 0; n < steps; n++) r.NextFaction(); });   // NextFaction is an RPC: step count up front
+                FactionPicker.Show(transform, r.FactionOf(mine), want => { int steps = (want - r.FactionOf(mine) + count) % count; for (int n = 0; n < steps; n++) r.NextFaction(); });
             });
             factionButtons[i] = factionButton;
             FitRow(rows[i].transform, teamButton, factionButton);
@@ -159,8 +159,6 @@ public class RoomScreen : MonoBehaviour
         return (Make("KICK", -96f, false), Make("BAN", -38f, true));
     }
 
-    /// <summary>Row (560 wide, x from the right edge): base label -14..-104, team -148..-232, faction -240..-324,
-    /// name 46..236 from the left. The host's NORMAL/X and KICK/BAN replace the base label and stay right of -148.</summary>
     static void FitRow(Transform row, Button team, Button faction)
     {
         void Place(Button b, float x)
@@ -196,7 +194,7 @@ public class RoomScreen : MonoBehaviour
         var t = b.GetComponentInChildren<Text>();
         t.text = label;
         t.rectTransform.sizeDelta = rt.sizeDelta;
-        t.resizeTextForBestFit = true; t.resizeTextMinSize = 10; t.resizeTextMaxSize = 16;   // "NORMAL >" was clipped
+        t.resizeTextForBestFit = true; t.resizeTextMinSize = 10; t.resizeTextMaxSize = 16;
         if (label == "X") t.color = new Color(1f, 0.45f, 0.45f);
         b.gameObject.SetActive(false);
         return b;

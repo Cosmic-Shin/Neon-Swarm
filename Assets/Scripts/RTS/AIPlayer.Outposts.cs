@@ -1,8 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// Outposts and corp sites: a small squad peels off the home army, clears the guards, stands in the zone
-// until it flips, leaves one unit garrisoned (stops the hold timer decaying) and moves on to the next.
 public partial class AIPlayer
 {
     const float ClaimThink = 3f, GuardScan = 28f;
@@ -56,7 +54,7 @@ public partial class AIPlayer
         {
             if (Mine(o) || (o.TryGetComponent(out Health h) && h.IsDead)) continue;
             int need = 3 + 2 * HostilesNear(o.transform.position) + (o.IsOwned ? 2 + o.GarrisonCount : 0);
-            if (idle.Count < need + 2) continue;   // keep a couple at home
+            if (idle.Count < need + 2) continue;
             float score = Vector3.Distance(o.transform.position, home) * (o.TryGetComponent(out CorpSite c) && c.kind == CorpSite.Kind.DataVault ? 0.8f : 1f) + need * 15f;
             if (score < bestScore) { bestScore = score; best = o; bestNeed = need; }
         }

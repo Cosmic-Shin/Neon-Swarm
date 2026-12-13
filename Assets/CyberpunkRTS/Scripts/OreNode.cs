@@ -1,11 +1,9 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>A data-crystal ore patch. Shrinks through Full/Half/Low/Depleted stages as it's mined and slowly regrows.</summary>
 public class OreNode : MonoBehaviour
 {
     public static readonly List<OreNode> All = new List<OreNode>();
-    /// <summary>Optional game hook: true when a spot is too dangerous for that team to mine (its enemies nearby). FindNearest skips those.</summary>
     public static System.Func<Vector3, int, bool> IsDangerous;
 
     public float maxAmount = 600f;
@@ -35,7 +33,6 @@ public class OreNode : MonoBehaviour
         UpdateVisual();
     }
 
-    // GD5: an ore node is ~24 crystal parts; merge them per stage group and material (24 renderers -> ~4)
     void Merge()
     {
         var groups = new List<Transform> { transform };
@@ -73,7 +70,6 @@ public class OreNode : MonoBehaviour
         return null;
     }
 
-    /// <summary>Removes up to 'want' ore and returns how much was actually taken.</summary>
     public float Take(float want)
     {
         float got = Mathf.Min(want, amount);
@@ -84,10 +80,8 @@ public class OreNode : MonoBehaviour
         return got;
     }
 
-    /// <summary>Optional game hook (multiplayer): told about every Take, so the patch's owner can subtract it too.</summary>
     public static System.Action<OreNode, float> TakenHook;
 
-    /// <summary>Multiplayer: another PC owns this patch; show its amount and don't regrow here.</summary>
     public void SetFromNet(float value)
     {
         amount = value;
@@ -116,7 +110,6 @@ public class OreNode : MonoBehaviour
         if (depleted) depleted.SetActive(st == 0);
     }
 
-    /// <summary>Nearest non-depleted ore, lightly preferring patches nobody else is mining.</summary>
     public static OreNode FindNearest(Vector3 from, int team = 0)
     {
         OreNode best = null; float bd = float.MaxValue;

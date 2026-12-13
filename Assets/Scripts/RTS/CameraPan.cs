@@ -27,9 +27,6 @@ public class CameraPan : MonoBehaviour
         gameObject.AddComponent<MapDressing>();
     }
 
-    // Keeps the whole screen over the map: the top corners (the widest part of the tilted view) stay inside
-    // the west/east edges, the bottom edge above the south edge and the top edge below the north edge.
-    // Measures the real view, so it holds for any zoom, map size or aspect ratio.
     Vector3 Clamp(Vector3 p)
     {
         if (cam == null) return p;
@@ -47,7 +44,6 @@ public class CameraPan : MonoBehaviour
         return p;
     }
 
-    // shift needed to bring [lo, hi] inside [-half, half]; centred when the view is wider than the map
     float Fit(float lo, float hi) =>
         hi - lo >= 2f * half ? -(lo + hi) * 0.5f : lo < -half ? -half - lo : hi > half ? half - hi : 0f;
 

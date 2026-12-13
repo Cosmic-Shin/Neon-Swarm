@@ -50,10 +50,11 @@ public class SaveLoader : MonoBehaviour
 public static class SaveSystem
 {
     public const int Slots = 5;
+    public const int Auto = 0;
 
     public static string SlotPath(int slot) => Path.Combine(Application.persistentDataPath, $"save_{slot}.json");
     public static bool HasSave(int slot) => File.Exists(SlotPath(slot));
-    public static bool HasAnySave { get { for (int s = 1; s <= Slots; s++) if (HasSave(s)) return true; return false; } }
+    public static bool HasAnySave { get { for (int s = Auto; s <= Slots; s++) if (HasSave(s)) return true; return false; } }
 
     public static int LastSlot
     {
@@ -65,8 +66,8 @@ public static class SaveSystem
     {
         get
         {
-            int best = 0; System.DateTime bestTime = System.DateTime.MinValue;
-            for (int s = 1; s <= Slots; s++)
+            int best = -1; System.DateTime bestTime = System.DateTime.MinValue;
+            for (int s = Auto; s <= Slots; s++)
                 if (HasSave(s) && File.GetLastWriteTimeUtc(SlotPath(s)) > bestTime) { best = s; bestTime = File.GetLastWriteTimeUtc(SlotPath(s)); }
             return best;
         }
@@ -75,7 +76,7 @@ public static class SaveSystem
     public static void Save(int slot)
     {
         File.WriteAllText(SlotPath(slot), ToJson());
-        LastSlot = slot;
+        if (slot != Auto) LastSlot = slot;
     }
 
     public static SaveData Info(int slot)
@@ -107,7 +108,7 @@ public static class SaveSystem
             Skirmish.PlayerFaction = d.playerFaction;
         }
         Skirmish.ElapsedBefore = d.elapsed;
-        LastSlot = slot;
+        if (slot != Auto) LastSlot = slot;
         pending = d;
         var map = System.Array.Find(GameMaps.All, m => m.scene == d.map) ?? GameMaps.All[0];
         LoadingScreen.Load(map.scene);

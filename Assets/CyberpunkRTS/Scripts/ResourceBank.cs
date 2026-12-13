@@ -1,6 +1,5 @@
 using UnityEngine;
 
-/// <summary>Player credits. Harvesters add to it when they unload at a refinery. Shows a simple on-screen counter.</summary>
 public class ResourceBank : MonoBehaviour
 {
     public static ResourceBank Instance { get; private set; }

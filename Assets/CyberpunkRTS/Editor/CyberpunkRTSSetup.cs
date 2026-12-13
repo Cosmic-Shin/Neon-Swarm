@@ -8,7 +8,6 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-/// <summary>One-click setup for the Cyberpunk RTS kit exported from Blender. Menu: Tools > Cyberpunk RTS.</summary>
 public static class CyberpunkRTSSetup
 {
     const string Root = "Assets/CyberpunkRTS";
@@ -48,7 +47,6 @@ public static class CyberpunkRTSSetup
         new M("Wreck_Charred", 0.0500f, 0.0450f, 0.0450f, 0.400f, 0.800f, 1.0000f, 1.0000f, 1.0000f, 0.000f, 1.000f),
     };
 
-    // Attack clips authored in Blender: unit -> (last frame, fire frame). Clip starts at frame 501.
     static readonly Dictionary<string, (int end, int fire)> AttackClips = new Dictionary<string, (int end, int fire)> {
         { "Chromejaw", (518, 510) }, { "Burner", (516, 505) }, { "MortarScarab", (516, 503) }, { "SniperMantis", (514, 503) },
         { "QueenArachne", (519, 510) }, { "JellyfishDreadnought", (519, 509) }, { "MothMothership", (519, 511) },
@@ -144,7 +142,7 @@ public static class CyberpunkRTSSetup
                 if (takes != null && takes.Length > 0)
                 {
                     var take = takes[0];
-                    float off = take.firstFrame - 1f;   // Blender frame 1 == first frame of the take
+                    float off = take.firstFrame - 1f;
                     var clips = new List<ModelImporterClipAnimation>();
                     ModelImporterClipAnimation Make(string clipName, float a, float b, bool loop)
                     {
@@ -218,7 +216,7 @@ public static class CyberpunkRTSSetup
             string path = AssetDatabase.GUIDToAssetPath(guid);
             if (!(AssetImporter.GetAtPath(path) is TextureImporter ti)) continue;
             ti.textureType = TextureImporterType.Sprite;
-            ti.spriteImportMode = SpriteImportMode.Single; // GD5: else new icons can import as "Multiple" with no sprites
+            ti.spriteImportMode = SpriteImportMode.Single;
             ti.alphaIsTransparency = true;
             ti.mipmapEnabled = false;
             ti.SaveAndReimport();
@@ -293,8 +291,6 @@ public static class CyberpunkRTSSetup
                 GameObject go = modelGo;
                 if (folder == "Units")
                 {
-                    // Walk/Idle key the FBX root's transform, so the Animator must not sit on the prefab root
-                    // (it would pin every unit to the origin). Root = empty mover, model = animated child.
                     go = new GameObject();
                     modelGo.name = "Model";
                     modelGo.transform.SetParent(go.transform, false);
@@ -336,7 +332,7 @@ public static class CyberpunkRTSSetup
                 if (folder == "Units" && !go.GetComponent<TeamMember>()) go.AddComponent<TeamMember>();
                 if (name == "DerelictOutpost")
                 {
-                    Object.DestroyImmediate(d);          // the outpost is never destroyed, it reverts to ruins
+                    Object.DestroyImmediate(d);
                     go.AddComponent<OutpostCapture>();
                 }
                 if (folder == "Buildings" && go.GetComponentsInChildren<Transform>(true).Any(t => t.name.EndsWith("_Upgrade_Mk2")))
@@ -410,7 +406,7 @@ public static class CyberpunkRTSSetup
         camGo.transform.position = new Vector3(2f, 12f, -6f); camGo.transform.rotation = Quaternion.Euler(52f, 0f, 0f);
 
         new GameObject("ResourceBank").AddComponent<ResourceBank>();
-        PrefabUtility.InstantiatePrefab(refPrefab);   // at the origin, dock pad facing +Z toward the ore
+        PrefabUtility.InstantiatePrefab(refPrefab);
 
         var field = new GameObject("OreField_A").transform;
         var rnd = new System.Random(7);

@@ -12,7 +12,7 @@ public class Mission : MonoBehaviour
         public int map, credits;
         public Skirmish.Difficulty? ai;
         public int aiBase = 4;
-        public FactionId faction;   // what the player commands
+        public FactionId faction;
     }
 
     public static readonly Info[] All =
@@ -25,7 +25,6 @@ public class Mission : MonoBehaviour
             briefing = "Derelict outposts are scattered across the wasteland. Garrison crews are guarding them, and a rival commander wants them too.\n\nHold three outposts at the same time within 12 minutes." },
         new Info { name = "DECAPITATION", tagline = "Destroy the enemy Core", map = 1, credits = 7000, ai = Skirmish.Difficulty.Normal, aiBase = 1,
             briefing = "One enemy commander holds the far side of the canyon.\n\nYou don't need to wipe out their whole base. Destroy their Core Nexus and their network collapses." },
-        // Aegis Corp campaign (unlocked from the start)
         new Info { name = "PERIMETER", tagline = "Fortify and hold", map = 0, credits = 7000, faction = FactionId.Aegis,
             briefing = "Aegis Corp is claiming this sector. The swarm will not give it up quietly.\n\nRaise a Shield Projector and two Sentinel Turrets, then hold your Command Spire for five minutes against the swarm." },
         new Info { name = "HOSTILE TAKEOVER", tagline = "Destroy the Hive Core", map = 1, credits = 8000, ai = Skirmish.Difficulty.Normal, aiBase = 1, faction = FactionId.Aegis,
@@ -39,7 +38,6 @@ public class Mission : MonoBehaviour
     static void Reset() => Current = -1;
 
     public static bool Done(int i) => PlayerPrefs.GetInt("mission.done." + i, 0) == 1;
-    // each faction's first mission is open; the rest unlock in order
     public static bool Unlocked(int i) => i == 0 || All[i].faction != All[i - 1].faction || Done(i - 1);
 
     public static void Begin(int i)

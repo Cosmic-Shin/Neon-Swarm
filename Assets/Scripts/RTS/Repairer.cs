@@ -103,10 +103,10 @@ public class Repairer : MonoBehaviour
             var mesh = meshes[i];
             mesh.gameObject.SetActive(true);
             mesh.SetPositionAndRotation(from, Quaternion.LookRotation(to - from) * Quaternion.Euler(0f, 0f, Time.time * 360f));
-            float w = beamWidth * (0.85f + 0.3f * Mathf.PerlinNoise(Time.time * 9f, i));   // crackle
+            float w = beamWidth * (0.85f + 0.3f * Mathf.PerlinNoise(Time.time * 9f, i));
             mesh.localScale = Vector3.one;
             mesh.localScale = new Vector3(w / mesh.lossyScale.x, w / mesh.lossyScale.y, Vector3.Distance(from, to) / mesh.lossyScale.z);
-            beam.startWidth = 0.05f;   // the line becomes a soft glow around the mesh
+            beam.startWidth = 0.05f;
             beam.endWidth = 0.12f;
         }
         Vector3 side = Vector3.Cross(to - from, Vector3.up).normalized;

@@ -17,7 +17,7 @@ public class PlayerProfile
         public int[] stats;
         public string map;
         public int startCredits;
-        public int faction;   // FactionId played (old records: 0 = Hive)
+        public int faction;
     }
 
     [System.Serializable]
@@ -39,9 +39,8 @@ public class PlayerProfile
 
     public const int RecentKept = 10;
 
-    public Tally[] factions = { new(), new() };   // by FactionId
+    public Tally[] factions = { new(), new() };
 
-    /// <summary>Record for one faction. Games from before factions were tracked count as Hive (the only faction then).</summary>
     public Tally As(FactionId f)
     {
         int n = System.Enum.GetValues(typeof(FactionId)).Length;
@@ -57,7 +56,6 @@ public class PlayerProfile
         return factions[(int)f];
     }
 
-    /// <summary>The faction played most (ties go to the one with more wins); null before any game.</summary>
     public FactionId? Main
     {
         get
@@ -72,7 +70,7 @@ public class PlayerProfile
 
     public void Add(MatchRecord m, int[] stats)
     {
-        Count(As((FactionId)m.faction), m.won);   // As() backfills older games first, so count it before 'all'
+        Count(As((FactionId)m.faction), m.won);
         Count(all, m.won);
         Count(m.online ? online : skirmish, m.won);
         if (!m.online && m.difficulty >= 0 && m.difficulty < vsAI.Length) Count(vsAI[m.difficulty], m.won);

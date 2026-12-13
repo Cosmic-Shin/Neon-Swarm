@@ -70,7 +70,6 @@ public class AccountScreen : MonoBehaviour
 
     Button friendButton;
 
-    // Leaderboard / friend profile: add them, or show where things stand
     void SetFriendButton(string playerId)
     {
         bool Has(System.Collections.Generic.IReadOnlyList<Unity.Services.Friends.Models.Relationship> list) { foreach (var r in list) if (r.Member.Id == playerId) return true; return false; }
@@ -493,11 +492,10 @@ public class AccountScreen : MonoBehaviour
         HoloSkin.Layer(shade, HoloSkin.LayerPopup + 5);
         var win = Img(shade.transform, new Vector2(0f, -30f), new Vector2(1080f, 720f), Card, null);
         HoloSkin.Modal(win.rectTransform);
-        Img(win.transform, Vector2.zero, new Vector2(1064f, 704f), new Color(0.01f, 0.015f, 0.04f, 0.96f), null).transform.SetSiblingIndex(1);   // account screen showed through
+        Img(win.transform, Vector2.zero, new Vector2(1064f, 704f), new Color(0.01f, 0.015f, 0.04f, 0.96f), null).transform.SetSiblingIndex(1);
         Txt(win.transform, "CHOOSE YOUR AVATAR", new Vector2(0f, 312f), 34, TextAnchor.MiddleCenter, 900f, Cyan, FontStyle.Bold);
         Txt(win.transform, "Shown on your account and to your friends.", new Vector2(0f, 274f), 17, TextAnchor.MiddleCenter, 900f, Dim);
 
-        // one page of avatars per faction, switched by tabs (the "initial" option sits first on every page)
         var groups = AvatarList.Groups;
         var pages = new GameObject[groups.Length];
         var tabs = new Button[groups.Length];

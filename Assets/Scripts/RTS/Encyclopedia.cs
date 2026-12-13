@@ -13,7 +13,7 @@ public class Encyclopedia : MonoBehaviour
     class Entry
     {
         public string name, group, head, body;
-        public Sprite icon, picture;   // picture: big art for the detail panel (unit portraits), falls back to the icon
+        public Sprite icon, picture;
         public int rank, cost;
         public FactionId faction;
     }
@@ -75,7 +75,6 @@ public class Encyclopedia : MonoBehaviour
             tabs[i].onClick.AddListener(() => ShowPage(page));
         }
 
-        // faction switch: one database per faction (counters still list enemies from both)
         int k = 0;
         foreach (var f in Faction.All)
         {

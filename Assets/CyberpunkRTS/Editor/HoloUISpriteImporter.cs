@@ -3,11 +3,6 @@ using System.IO;
 using UnityEditor;
 using UnityEngine;
 
-/// <summary>
-/// Import settings for the Chamfered Holo UI kit (Assets/CyberpunkRTS/UI/Resources/HoloUI).
-/// Sprites are authored at 2x: Pixels Per Unit 200 makes them show at 1x on a canvas with Reference PPU 100.
-/// 9-slice borders come from the table below (pixels, Left/Bottom/Right/Top).
-/// </summary>
 public class HoloUISpriteImporter : AssetPostprocessor
 {
     public const string Folder = "Assets/CyberpunkRTS/UI/Resources/HoloUI";
@@ -84,7 +79,7 @@ public class HoloUISpriteImporter : AssetPostprocessor
 
         var s = new TextureImporterSettings();
         ti.ReadTextureSettings(s);
-        s.spriteMeshType = SpriteMeshType.FullRect;   // required for Sliced / Tiled images
+        s.spriteMeshType = SpriteMeshType.FullRect;
         s.spriteAlignment = (int)SpriteAlignment.Center;
         s.spriteBorder = Borders.TryGetValue(name, out var b) ? b : Vector4.zero;
         ti.SetTextureSettings(s);
@@ -99,7 +94,6 @@ public class HoloUISpriteImporter : AssetPostprocessor
         Debug.Log("[HoloUI] Reimported Holo UI sprites.");
     }
 
-    // If the PNGs were imported before this script compiled, fix them once.
     [InitializeOnLoadMethod]
     static void CheckOnLoad()
     {

@@ -3,7 +3,6 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 #endif
 
-/// <summary>Test controls for the Cyberpunk RTS test scene: pan/zoom camera, click to kill, K kills nearest.</summary>
 public class DeathTester : MonoBehaviour
 {
     public float panSpeed = 14f;
@@ -85,7 +84,7 @@ public class DeathTester : MonoBehaviour
             float d = (b.transform.position - p).sqrMagnitude;
             if (d < bestD) { bestD = d; best = b; }
         }
-        if (best) best.SetLevel(best.level + 1, true);   // test key: instant, free
+        if (best) best.SetLevel(best.level + 1, true);
     }
 
     void ToggleWalk()

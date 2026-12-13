@@ -33,7 +33,6 @@ public class ClickFX : MonoBehaviour
         BuildPool();
     }
 
-    // a script hot-reload in play mode clears this non-serialized pool without re-running Awake: rebuild it
     void BuildPool()
     {
         foreach (Transform old in transform) Destroy(old.gameObject);

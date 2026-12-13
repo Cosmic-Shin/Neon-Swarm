@@ -45,7 +45,6 @@ public static class MapBuilder
             if (g.name == "MapFeatures" || g.name == "ChasmNav" || g.name == CorpRoot) Object.DestroyImmediate(g);
     }
 
-    // ---- corp districts: capturable Neutral_Corp sites, each in a small Aegis plaza; every base sits the same distance from the same kinds ----
     const string CorpRoot = "CorpDistrict", CorpSites = "Assets/Prefabs/Aegis/Neutral", CorpProps = "Assets/Prefabs/Aegis/Props";
     const CorpSite.Kind V = CorpSite.Kind.DataVault, R = CorpSite.Kind.RepairBay, O = CorpSite.Kind.Outpost;
 
@@ -59,7 +58,6 @@ public static class MapBuilder
         _ => new (Vector2, CorpSite.Kind)[0],
     };
 
-    // local plaza layout: +z faces the map centre
     static readonly (string prop, Vector3 at, float yaw)[] Plaza =
     {
         ("Streetlight", new(-14.5f, 0f, -14.5f), 45f), ("Streetlight", new(14.5f, 0f, -14.5f), -45f),
@@ -99,7 +97,6 @@ public static class MapBuilder
                 t.localPosition = local;
                 t.localRotation = Quaternion.Euler(0f, turn, 0f);
             }
-            // the prop prefabs are batching-static; BuildingLife spins rings and lifts the boom, which batched meshes ignore
             foreach (var t in plaza.GetComponentsInChildren<Transform>(true))
                 GameObjectUtility.SetStaticEditorFlags(t.gameObject, GameObjectUtility.GetStaticEditorFlags(t.gameObject) & ~StaticEditorFlags.BatchingStatic);
             var site = ((GameObject)PrefabUtility.InstantiatePrefab(Load(CorpSites, "Neutral_Corp_" + layout[s].kind), root)).transform;

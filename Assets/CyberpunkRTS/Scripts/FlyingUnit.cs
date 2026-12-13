@@ -1,10 +1,5 @@
 using UnityEngine;
 
-/// <summary>
-/// Air unit movement: holds a cruise altitude, flies to a destination, banks into turns,
-/// and keeps a soft shadow on the ground under it so players can read where it is.
-/// Drives the Animator "Speed" parameter (Fly clip when moving, Hover clip when idle).
-/// </summary>
 public class FlyingUnit : MonoBehaviour
 {
     public float cruiseAltitude = 2.5f;
@@ -40,7 +35,6 @@ public class FlyingUnit : MonoBehaviour
 
     public void SetDestination(Vector3 p) { destination = p; }
     public void Stop() { destination = null; }
-    /// <summary>Climb to cruise altitude before moving (used after launching from an Aerie).</summary>
     public void TakeOff() { takingOff = true; yaw = transform.eulerAngles.y; }
 
     void Update()

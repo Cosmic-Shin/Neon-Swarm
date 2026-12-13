@@ -39,9 +39,9 @@ public class KeyRebinder : MonoBehaviour
             var a = act;
             b.onClick.AddListener(() => { waiting = a; skipFrame = true; note.text = $"Press a key for <b>{name.ToUpper()}</b>   (Esc cancels)"; Refresh(); });
             rows.Add((act, b.GetComponentInChildren<Text>()));
-            y -= 46f;
+            y -= 43f;
         }
-        note = SettingsPanel.Label(box, "", new Vector2(0f, -385f), 18, TextAnchor.MiddleCenter, 580f);
+        note = SettingsPanel.Label(box, "", new Vector2(0f, -395f), 18, TextAnchor.MiddleCenter, 580f);
         note.supportRichText = true;
         note.rectTransform.sizeDelta = new Vector2(580f, 50f);
         SettingsPanel.Button(box, "RESET", new Vector2(-150f, -450f), new Vector2(240f, 56f)).onClick.AddListener(() =>

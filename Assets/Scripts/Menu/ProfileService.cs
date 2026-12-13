@@ -110,8 +110,6 @@ public static class ProfileService
         catch (System.Exception e) { Debug.LogWarning(e); return null; }
     }
 
-    // DMs go through Cloud Code (Assets/CloudCode/SendMail.js): the server writes the recipient's PROTECTED "inbox"
-    // and the sender's PROTECTED "sent" key. Protected = only the server writes, only the owner reads.
     [System.Serializable] public class Mail { public string from, to, text; public long at; }
     [System.Serializable] public class MailBox { public List<Mail> items = new(); }
     [System.Serializable] class SendResult { public long at; }
@@ -128,7 +126,6 @@ public static class ProfileService
         return (Get("inbox"), Get("sent"));
     }
 
-    // the first version kept a PUBLIC outbox under "mail" (readable by any player); wipe it
     public static async Task DropPublicMail()
     {
         try { await CloudSaveService.Instance.Data.Player.DeleteAsync("mail", new Unity.Services.CloudSave.Models.Data.Player.DeleteOptions(new Unity.Services.CloudSave.Models.Data.Player.PublicWriteAccessClassOptions())); }

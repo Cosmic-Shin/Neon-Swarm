@@ -45,7 +45,6 @@ public class StructureBar : MonoBehaviour
         {
             var s = manager.SelectedStructure;
             if (s == null) return;
-            // Settings > Confirm before selling: first click arms the button for 3 s, second click sells
             if (GameSettings.ConfirmSell && (sellArmed != s || Time.unscaledTime > sellArmedUntil)) { sellArmed = s; sellArmedUntil = Time.unscaledTime + 3f; return; }
             sellArmed = null;
             s.Sell();

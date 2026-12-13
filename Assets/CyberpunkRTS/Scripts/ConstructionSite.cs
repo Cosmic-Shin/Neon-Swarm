@@ -2,13 +2,6 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>
-/// C&C-style construction. Begin() places a building as a construction site:
-/// a hazard pad and scaffold sized to the building, a hologram outline of the finished building,
-/// the real building rising out of the ground, a scan frame climbing with progress, and drones welding.
-/// The building's scripts and colliders stay off until it is finished.
-/// Kit models are loaded from Resources/Construction (created by Tools > Cyberpunk RTS > 1. Setup).
-/// </summary>
 public class ConstructionSite : MonoBehaviour
 {
     public static readonly List<ConstructionSite> All = new List<ConstructionSite>();
@@ -35,8 +28,8 @@ public class ConstructionSite : MonoBehaviour
     GameObject ghost; Transform scan;
     Vector3 basePos, center; float height; float hx, hz; Vector3 buildingScale;
     bool done;
-    float k = 1f;        // GD5 edit: kit size multiplier (our buildings are 4x the pack's)
-    bool external;       // GD5 edit: building was placed by the caller, who pauses its scripts
+    float k = 1f;
+    bool external;
 
     class Drone { public Transform t, emitter; public LineRenderer beam; public float angle, speed, radius, bob; public Vector3 target; public float retarget; public List<Transform> rotors = new List<Transform>(); }
 
@@ -62,7 +55,6 @@ public class ConstructionSite : MonoBehaviour
 
     public static Material HologramMaterial { get { Load(); return holoMat; } }
 
-    /// <summary>Start building 'prefab' at pos/rot. Returns the site; listen to OnBuildingComplete for the result.</summary>
     public static ConstructionSite Begin(GameObject prefab, Vector3 pos, Quaternion rot, float time)
     {
         Load();
@@ -74,7 +66,6 @@ public class ConstructionSite : MonoBehaviour
         return site;
     }
 
-    /// <summary>GD5 edit: build an already-placed building in place. The caller pauses its scripts.</summary>
     public static ConstructionSite Attach(GameObject building, float time, float kitScale)
     {
         Load();
@@ -88,7 +79,6 @@ public class ConstructionSite : MonoBehaviour
         return site;
     }
 
-    /// <summary>GD5 edit: jump ahead, e.g. when loading a save.</summary>
     public void Skip(float progress) => Progress = Mathf.Clamp01(progress);
 
     void OnEnable() => All.Add(this);
@@ -115,7 +105,6 @@ public class ConstructionSite : MonoBehaviour
         ghost = MakeHologram(prefab, pos, rot, new Color(0f, 0.9f, 0.85f, 0.35f));
         Building.transform.position = basePos + Vector3.down * height;
 
-        // GD5 edit: Aegis buildings use the Aegis kit (pad + scaffold + scan frame + welders; big ones get the large pad/scaffold and a crane)
         var padPrefab = padP; var polePrefab = poleP; var railPrefab = railP; var scanPrefab = scanP; var dronePrefab = droneP;
         if (Building.name.StartsWith("Aegis_") && aPad)
         {
@@ -161,7 +150,7 @@ public class ConstructionSite : MonoBehaviour
                 foreach (var s in new[] { 1, -1 })
                 {
                     var rX = Instantiate(railPrefab, center + new Vector3(0f, y, s * hz), Quaternion.identity, transform);
-                    rX.transform.localScale = new Vector3(hx * 2f, k * 0.4f, k * 0.4f);   // GD5: thinner, rails bloom
+                    rX.transform.localScale = new Vector3(hx * 2f, k * 0.4f, k * 0.4f);
                     var rZ = Instantiate(railPrefab, center + new Vector3(s * hx, y, 0f), Quaternion.Euler(0f, 90f, 0f), transform);
                     rZ.transform.localScale = new Vector3(hz * 2f, k * 0.4f, k * 0.4f);
                     rX.SetActive(false); rZ.SetActive(false);
@@ -205,11 +194,10 @@ public class ConstructionSite : MonoBehaviour
     void Update()
     {
         if (done) { FlyAway(); return; }
-        if (!Building) { Cancel(); return; }   // GD5 edit: destroyed while being built
+        if (!Building) { Cancel(); return; }
         Progress = Mathf.Min(1f, Progress + Time.deltaTime / buildTime);
         float p = Progress;
 
-        // scaffold goes up first (0-15%), building rises after (10-100%)
         float poleK = Mathf.Clamp01(p / 0.15f);
         foreach (var pole in poles) pole.localScale = new Vector3(1f, Mathf.Max(0.01f, height * 1.08f * poleK), 1f);
         foreach (var (go, level) in rails) go.SetActive(height * 1.08f * poleK >= level);
@@ -236,7 +224,7 @@ public class ConstructionSite : MonoBehaviour
             }
             if (d.beam)
             {
-                d.beam.enabled = Random.value > 0.08f;   // flicker
+                d.beam.enabled = Random.value > 0.08f;
                 d.beam.SetPosition(0, d.emitter ? d.emitter.position : pos);
                 d.beam.SetPosition(1, d.target);
             }
@@ -280,7 +268,6 @@ public class ConstructionSite : MonoBehaviour
         if (t) t.localScale = s;
     }
 
-    /// <summary>Cancel: removes the site and the unfinished building.</summary>
     public void Cancel()
     {
         if (done) return;
@@ -289,8 +276,6 @@ public class ConstructionSite : MonoBehaviour
         Destroy(gameObject);
     }
 
-    /// <summary>Stretching the frame to the footprint also thickens its bars; shrink each bar's thin
-    /// horizontal sides back to 'thickness' (otherwise big buildings get a blooming wall of light).</summary>
     public static void KeepBarsThin(GameObject frame, float thickness, float thinBelow)
     {
         foreach (var mf in frame.GetComponentsInChildren<MeshFilter>())
@@ -309,12 +294,9 @@ public class ConstructionSite : MonoBehaviour
         }
     }
 
-    // ---------------- helpers shared with BuildPlacer ----------------
     public static Bounds RendererBounds(GameObject go)
     {
-        // GD5 fix: meshes only, a turret's laser LineRenderer made the site 200m long; and not range discs
-        // (Pylon_BuildRadius 40m, UplMk2_RevealRadius), which made the pylon's site the size of its range
-        var rs = System.Array.FindAll(go.GetComponentsInChildren<Renderer>(), r => r.enabled && (r is MeshRenderer || r is SkinnedMeshRenderer) && !IsRangeDisc(r.transform));   // GD5: enabled only (Shield dome is hidden, was 48 m site)
+        var rs = System.Array.FindAll(go.GetComponentsInChildren<Renderer>(), r => r.enabled && (r is MeshRenderer || r is SkinnedMeshRenderer) && !IsRangeDisc(r.transform));
         if (rs.Length == 0) return new Bounds(go.transform.position, Vector3.one);
         Bounds b = rs[0].bounds;
         foreach (var r in rs) b.Encapsulate(r.bounds);
@@ -323,14 +305,13 @@ public class ConstructionSite : MonoBehaviour
 
     static bool IsRangeDisc(Transform t) => t.name.EndsWith("Radius");
 
-    /// <summary>A see-through copy of a prefab with no scripts or colliders, tinted with 'tint'.</summary>
     public static GameObject MakeHologram(GameObject prefab, Vector3 pos, Quaternion rot, Color tint)
     {
         Load();
-        var holder = new GameObject("_holoHolder"); holder.SetActive(false);     // inactive parent: no Awake/OnEnable on the copy
+        var holder = new GameObject("_holoHolder"); holder.SetActive(false);
         var g = Instantiate(prefab, pos, rot, holder.transform);
         g.name = prefab.name + "_Hologram";
-        var scripts = g.GetComponentsInChildren<MonoBehaviour>(true);   // GD5 fix: reverse, so RequireComponent dependents go first
+        var scripts = g.GetComponentsInChildren<MonoBehaviour>(true);
         for (int i = scripts.Length - 1; i >= 0; i--) DestroyImmediate(scripts[i]);
         foreach (var c in g.GetComponentsInChildren<Animator>(true)) DestroyImmediate(c);
         foreach (var c in g.GetComponentsInChildren<Collider>(true)) DestroyImmediate(c);
@@ -365,7 +346,7 @@ public class ConstructionSite : MonoBehaviour
 
     void OnGUI()
     {
-        if (done || !Building || external) return;   // GD5: our Construction draws its own bar
+        if (done || !Building || external) return;
         var cam = Camera.main; if (!cam) return;
         Vector3 sp = cam.WorldToScreenPoint(basePos + Vector3.up * (height + 0.6f));
         if (sp.z < 0f) return;

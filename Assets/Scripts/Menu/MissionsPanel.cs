@@ -39,7 +39,7 @@ public class MissionsPanel : MonoBehaviour
         for (int i = 0; i < rows.Length; i++)
         {
             int index = i;
-            rows[i] = SettingsPanel.Button(win, "", new Vector2(-370f, 222f - i * 76f), new Vector2(380f, 70f));   // 6 missions (Hive + Aegis)
+            rows[i] = SettingsPanel.Button(win, "", new Vector2(-370f, 222f - i * 76f), new Vector2(380f, 70f));
             HoloSkin.Row(rows[i]);
             var label = rows[i].GetComponentInChildren<Text>();
             label.alignment = TextAnchor.MiddleLeft;

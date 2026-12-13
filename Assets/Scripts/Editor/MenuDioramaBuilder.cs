@@ -130,7 +130,7 @@ public static class MenuDioramaBuilder
         RenderSettings.defaultReflectionMode = DefaultReflectionMode.Custom;
 
         var cam = Camera.main;
-        cam.transform.position = new Vector3(22f, 10f, -26f);   // v3: frames both bases right of the menu panel
+        cam.transform.position = new Vector3(22f, 10f, -26f);
         Vector3 look = U(layout.camera.look_at_blender);
         look = LookAt;
         cam.transform.rotation = Quaternion.LookRotation(look - cam.transform.position);
@@ -210,8 +210,6 @@ public static class MenuDioramaBuilder
         Debug.Log($"[Diorama] built {layout.objects.Length} objects, {layout.lights.Length} lights");
     }
 
-    // ---- v3 composition (GD5): the pack layout put the Aegis force inside the Hive base. Two bases, one standoff. ----
-    // Unity coords. The Hive base sits around the origin, its army at z -7..-10 facing +x.
     static readonly (string name, string prefab, Vector3 pos, float yaw, float scale)[] AegisBase =
     {
         ("DA_B_CommandSpire",   "Aegis_CommandSpire",   new Vector3(19f, 0f, 4.5f),   -115f, 0.85f),
@@ -222,7 +220,6 @@ public static class MenuDioramaBuilder
         ("DA_B_Sentinel1",      "Aegis_SentinelTurret", new Vector3(15.5f, 0f, -11.5f),-80f, 0.85f),
     };
 
-    // where the existing DA_ units go: a front line at x 12..17 facing the swarm, heavies behind, air above the base
     static readonly (string name, Vector3 pos)[] AegisLine =
     {
         ("DA_Peacekeeper0", new Vector3(10.6f, 0f, -6.0f)), ("DA_Peacekeeper1", new Vector3(10.9f, 0f, -7.6f)), ("DA_Peacekeeper2", new Vector3(10.4f, 0f, -4.4f)),
@@ -234,7 +231,6 @@ public static class MenuDioramaBuilder
         ("DA_Dominion",     new Vector3(22f, 6f, 4f)),
     };
 
-    // the role fill-ins: flank brawlers and a cheap squad in the line, a drone carrier and the titan in the air (front = joins the standoff shots)
     static readonly (string name, string fbx, Vector3 pos, float scale, bool front)[] AegisNewcomers =
     {
         ("DA_Breaker0",  "Aegis_Breaker",   new Vector3(11.4f, 0f, -10.9f), 1f, false),
@@ -254,7 +250,6 @@ public static class MenuDioramaBuilder
 
     static Transform[] Recompose(Transform root, Dictionary<string, Transform> byName)
     {
-        // the swarm steps 3 m toward the Aegis line (it was hidden behind the menu panel), the line steps back 1.5 m
         var swarmShift = new Vector3(3f, 0f, 0f);
         foreach (var kv in byName)
             if (kv.Key.StartsWith("D_Skitter") || kv.Key is "D_Chromejaw" or "D_Strider" or "D_CrusherTarantula" or "D_QueenArachne") kv.Value.position += swarmShift;
@@ -298,11 +293,9 @@ public static class MenuDioramaBuilder
             byName[name] = holder.transform;
             if (joinsFront) front.Add(holder.transform);
         }
-        // the crate stack sat right in front of the lens
         if (Get(byName, "D_Crates0") is Transform crates) crates.position = new Vector3(-7f, 0f, -13f);
-        if (Get(byName, "D_RuinS2") is Transform ruin) ruin.position = new Vector3(-18f, 0f, 3f);   // stood inside the Aegis line
+        if (Get(byName, "D_RuinS2") is Transform ruin) ruin.position = new Vector3(-18f, 0f, 3f);
 
-        // warm corporate key light over the Aegis base, cool rim from the swarm side
         void Lamp(string n, Vector3 at, Color c, float range, float intensity)
         {
             var l = new GameObject(n).AddComponent<Light>();

@@ -2,8 +2,6 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
-// Full faction picker for your own seat (Skirmish setup and the multiplayer room): a card per faction with its emblem,
-// tagline, four signature units and its superweapon. AI seats keep the quick cycle button.
 public static class FactionPicker
 {
     static readonly Color Shade = new(0f, 0.01f, 0.04f, 0.88f), Window = new(0.02f, 0.03f, 0.07f, 0.97f), Dim = new(0.6f, 0.66f, 0.78f);
@@ -31,12 +29,22 @@ public static class FactionPicker
             var f = factions[i];
             int index = i;
             Vector2 at = new((i - (factions.Length - 1) / 2f) * 520f, -30f);
-            var card = SettingsPanel.Button(win.transform, "", at, new Vector2(490f, 470f));
-            HoloSkin.Card(card);
-            var frame = Img(card.transform, Vector2.zero, new Vector2(500f, 480f), new Color(f.color.r, f.color.g, f.color.b, i == current ? 0.9f : 0.25f));
+            bool chosen = i == current;
+            var fill = Img(win.transform, at, new Vector2(490f, 470f), Color.Lerp(Window, f.color, chosen ? 0.16f : 0.07f));
+            fill.raycastTarget = true;
+            fill.name = "Card_" + f.displayName;
+            var card = fill.gameObject.AddComponent<Button>();
+            var frame = Img(card.transform, Vector2.zero, new Vector2(490f, 470f), f.color);
             frame.sprite = HoloUI.Get("Outline_White");
             frame.type = Image.Type.Sliced;
-            frame.transform.SetAsFirstSibling();
+            card.targetGraphic = frame;
+            card.colors = new ColorBlock
+            {
+                normalColor = new Color(1f, 1f, 1f, chosen ? 1f : 0.3f), highlightedColor = new Color(1f, 1f, 1f, 0.85f),
+                pressedColor = new Color(0.8f, 0.8f, 0.8f, 1f), selectedColor = new Color(1f, 1f, 1f, chosen ? 1f : 0.3f),
+                disabledColor = new Color(1f, 1f, 1f, 0.15f), colorMultiplier = 1f, fadeDuration = 0.12f,
+            };
+            Img(card.transform, new Vector2(0f, 229f), new Vector2(470f, 6f), new Color(f.color.r, f.color.g, f.color.b, chosen ? 0.9f : 0.45f));
 
             if (f.emblem != null)
             {
@@ -69,7 +77,6 @@ public static class FactionPicker
             card.onClick.AddListener(() =>
             {
                 Sfx.Play(Snd.Select, 0.6f);
-                Juice.EdgeFlash(f.color, 0.35f);
                 pick(index);
                 Close();
             });
@@ -80,7 +87,6 @@ public static class FactionPicker
         cancel.onClick.AddListener(Close);
     }
 
-    // four units spread across the price range (not just the elites), cheapest-first
     static List<UnitData> Signature(Faction f)
     {
         var all = new List<UnitData>();

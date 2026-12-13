@@ -185,7 +185,8 @@ public class Hud : MonoBehaviour
             (K(Act.Formation), "next formation"),
             (K(Act.Unload), "unload a transport"),
             ("Ctrl+1-9  /  1-9", "save / select a group"),
-            (K(Act.NextIdle), "next idle unit"));
+            (K(Act.NextIdle), "next idle unit"),
+            (K(Act.SelectArmy), "select all army (no workers)"));
         helpRight.text = Col(
             ("", "BASE"),
             (K(Act.BuildMenu), "build menu"),

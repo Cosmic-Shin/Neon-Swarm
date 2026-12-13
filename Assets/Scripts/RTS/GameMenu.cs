@@ -26,6 +26,7 @@ public class GameMenu : MonoBehaviour
         var kb = Chat.Keys;
         if (Controls.Down(Act.QuickSave)) QuickSave();
         if (Controls.Down(Act.QuickLoad)) QuickLoad();
+        AutoSave();
         if (kb == null || !kb.escapeKey.wasPressedThisFrame || match.IsOver || SettingsPanel.IsOpen || SaveSlotsPanel.IsOpen || Encyclopedia.IsOpen || Hud.HelpOpen || SiloTargeting.Active) return;
         if (!IsOpen && (BuildingPlacer.MenuOpen || BuildingPlacer.Placing)) return;
         Show(!IsOpen);
@@ -80,11 +81,24 @@ public class GameMenu : MonoBehaviour
         Alerts.Show($"Quick saved to slot {SaveSystem.LastSlot}", Alerts.Good);
     }
 
+    float nextAuto;
+
+    void AutoSave()
+    {
+        int minutes = GameSettings.AutoSaveMinutes;
+        if (minutes <= 0 || Net.Online || Mission.Active || Tutorial.Active || match.IsOver || Health.Fallen.Contains(0)) return;
+        if (nextAuto <= 0f) nextAuto = Time.time + minutes * 60f;
+        if (Time.time < nextAuto) return;
+        nextAuto = Time.time + minutes * 60f;
+        SaveSystem.Save(SaveSystem.Auto);
+        Alerts.Show("Autosaved", Alerts.Info, 1.5f);
+    }
+
     void QuickLoad()
     {
         if (!Offline()) return;
         int slot = SaveSystem.NewestSlot;
-        if (slot == 0) Alerts.Show("No saved game yet (F5 saves)", Alerts.Warn, 2f);
+        if (slot < 0) Alerts.Show("No saved game yet (F5 saves)", Alerts.Warn, 2f);
         else SaveSystem.LoadGame(slot);
     }
 

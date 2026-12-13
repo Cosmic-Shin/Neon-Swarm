@@ -20,7 +20,7 @@ public static class Barks
         if (lines.Length == 0) return;
         string pick = lines[Random.Range(0, lines.Length)];
         if (pick == last && lines.Length > 1) pick = lines[(System.Array.IndexOf(lines, pick) + 1) % lines.Length];
-        float pitch = lead.faction == FactionId.Aegis ? 0.92f + (PitchOf(lead.role) - 1f) * 0.4f : PitchOf(lead.role);   // steadier corporate voice
+        float pitch = lead.faction == FactionId.Aegis ? 0.92f + (PitchOf(lead.role) - 1f) * 0.4f : PitchOf(lead.role);
         if (Sfx.Bark(Clip(pick), pitch))
         {
             last = pick;
@@ -30,7 +30,6 @@ public static class Barks
 
     static AudioClip Clip(string name)
     {
-        // "@name" = Aegis corporate voice (the female Kenney set in Sfx/Voice), plain names = the swarm's male set
         if (!clips.TryGetValue(name, out var c) || c == null)
             clips[name] = c = Resources.Load<AudioClip>(name.StartsWith("@") ? "Sfx/Voice/" + name.Substring(1) : "Sfx/Voice/Units/" + name);
         return c;

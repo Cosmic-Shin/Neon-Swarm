@@ -3,11 +3,6 @@ using System.IO;
 using UnityEditor;
 using UnityEngine;
 
-/// <summary>
-/// Runs Tools > Cyberpunk RTS > 1. Setup automatically after Unity compiles, whenever the kit version below
-/// is newer than the last one set up in this project. Bump KitVersion when new models are exported.
-/// Does not touch the open scene.
-/// </summary>
 [InitializeOnLoad]
 static class CyberpunkRTSAutoSetup
 {

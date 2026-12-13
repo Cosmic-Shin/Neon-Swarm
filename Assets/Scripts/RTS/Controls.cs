@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-public enum Act { CamUp, CamDown, CamLeft, CamRight, AttackMove, Patrol, Stop, Hold, Formation, Unload, NextIdle, BuildMenu, JumpAlert, Help, QuickSave, QuickLoad, FireSilo }
+public enum Act { CamUp, CamDown, CamLeft, CamRight, AttackMove, Patrol, Stop, Hold, Formation, Unload, NextIdle, BuildMenu, JumpAlert, Help, QuickSave, QuickLoad, FireSilo, SelectArmy }
 
 public static class Controls
 {
@@ -19,6 +19,7 @@ public static class Controls
         (Act.Formation, "Next formation", Key.F),
         (Act.Unload, "Unload transport", Key.U),
         (Act.NextIdle, "Next idle unit", Key.Period),
+        (Act.SelectArmy, "Select all army", Key.F2),
         (Act.BuildMenu, "Build menu", Key.B),
         (Act.JumpAlert, "Jump to attack", Key.Space),
         (Act.Help, "Hotkey sheet", Key.F1),

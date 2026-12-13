@@ -2,8 +2,6 @@ using UnityEditor;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
 
-/// <summary>Development build used as the second client in multiplayer tests
-/// (Builds/MPTest/GD5.exe -autojoin room -team N; see RoomService DEVELOPMENT_BUILD hooks).</summary>
 public static class MPTestBuild
 {
     [MenuItem("Tools/GD5/Build MP Test Client")]

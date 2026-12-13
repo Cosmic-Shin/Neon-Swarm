@@ -90,7 +90,7 @@ public class HoloButtonFX : MonoBehaviour, IPointerEnterHandler, IPointerExitHan
 
     public void OnPointerExit(PointerEventData e) => over = false;
 
-    void OnDisable() { over = false; hover = 0f; if (built && bar != null) Apply(0f); }   // bar is gone when the button is being destroyed
+    void OnDisable() { over = false; hover = 0f; if (built && bar != null) Apply(0f); }
 
     void OnDestroy()
     {

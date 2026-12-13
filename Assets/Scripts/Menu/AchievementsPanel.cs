@@ -37,7 +37,6 @@ public class AchievementsPanel : MonoBehaviour
         Label(win, $"{points} / {max} TIERS UNLOCKED", new Vector2(0f, 348f), 17, TextAnchor.MiddleCenter, 800f, Dim);
         pinnedText = Label(win, "", new Vector2(560f, 385f), 16, TextAnchor.MiddleCenter, 300f, Dim);
 
-        // 15 achievements: 5 columns x 3 rows, cards laid out at full size then scaled to fit the window
         const int cols = 5;
         const float scale = 0.8f;
         Vector2 card = new(350f, 210f);
@@ -51,7 +50,7 @@ public class AchievementsPanel : MonoBehaviour
             Badge.Make(c, new Vector2(-108f, 16f), 84f).Show(d, t);
             Color tc = Achievements.TierColors[t];
             var nameLabel = Label(c, d.name, new Vector2(60f, 70f), 20, TextAnchor.MiddleCenter, 210f, t > 0 ? Color.white : Dim, true);
-            nameLabel.horizontalOverflow = HorizontalWrapMode.Wrap;   // "CORPORATE TAKEOVER" was cut off
+            nameLabel.horizontalOverflow = HorizontalWrapMode.Wrap;
             nameLabel.resizeTextForBestFit = true; nameLabel.resizeTextMinSize = 12; nameLabel.resizeTextMaxSize = 20;
             nameLabel.rectTransform.sizeDelta = new Vector2(210f, 26f);
             Label(c, Achievements.TierNames[t], new Vector2(60f, 44f), 15, TextAnchor.MiddleCenter, 210f, tc, true);

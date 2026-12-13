@@ -11,7 +11,7 @@ public class SaveSlotsPanel : MonoBehaviour
     System.Action onSaved;
     readonly Text[] info = new Text[SaveSystem.Slots + 1];
     readonly Button[] act = new Button[SaveSystem.Slots + 1], del = new Button[SaveSystem.Slots + 1];
-    int confirmDelete, confirmOverwrite;
+    int confirmDelete = -1, confirmOverwrite = -1, first = 1;
 
     public static void Open(Component anyUI, bool saving, System.Action onSaved = null)
     {
@@ -33,23 +33,25 @@ public class SaveSlotsPanel : MonoBehaviour
         IsOpen = true;
         var box = new GameObject("Box", typeof(RectTransform), typeof(Image)).GetComponent<RectTransform>();
         box.SetParent(root, false);
-        box.sizeDelta = new Vector2(980f, 660f);
+        float lift = saving ? 0f : 45f;
+        first = saving ? 1 : SaveSystem.Auto;
+        box.sizeDelta = new Vector2(980f, 660f + 2f * lift);
         HoloSkin.Modal(box);
 
-        HoloSkin.Title(SettingsPanel.Label(box, saving ? "SAVE GAME" : "LOAD GAME", new Vector2(0f, 280f), 34, TextAnchor.MiddleCenter, 900f), 900f);
-        SettingsPanel.Label(box, saving ? "Pick a slot. F5 quick-saves to the last slot you used." : "Pick a save. F9 in a match loads the newest one.",
-            new Vector2(0f, 238f), 17, TextAnchor.MiddleCenter, 900f).color = HoloUI.Muted;
+        HoloSkin.Title(SettingsPanel.Label(box, saving ? "SAVE GAME" : "LOAD GAME", new Vector2(0f, 280f + lift), 34, TextAnchor.MiddleCenter, 900f), 900f);
+        SettingsPanel.Label(box, saving ? "Pick a slot. F5 quick-saves to the last slot you used." : "Pick a save. A = autosave (Settings > Gameplay). F9 in a match loads the newest one.",
+            new Vector2(0f, 238f + lift), 17, TextAnchor.MiddleCenter, 900f).color = HoloUI.Muted;
 
-        for (int s = 1; s <= SaveSystem.Slots; s++)
+        for (int s = first; s <= SaveSystem.Slots; s++)
         {
             int slot = s;
-            float y = 165f - (s - 1) * 88f;
+            float y = 165f - (s - first) * 88f + lift;
             var row = new GameObject($"Slot{s}", typeof(RectTransform), typeof(Image), typeof(Button)).GetComponent<RectTransform>();
             row.SetParent(box, false);
             row.anchoredPosition = new Vector2(0f, y);
             row.sizeDelta = new Vector2(920f, 78f);
             HoloSkin.Row(row.GetComponent<Button>());
-            var number = SettingsPanel.Label(row, s.ToString(), new Vector2(-418f, 0f), 34, TextAnchor.MiddleCenter, 60f);
+            var number = SettingsPanel.Label(row, s == SaveSystem.Auto ? "A" : s.ToString(), new Vector2(-418f, 0f), 34, TextAnchor.MiddleCenter, 60f);
             number.color = new Color(1f, 0.1f, 0.9f);
             info[s] = SettingsPanel.Label(row, "", new Vector2(-120f, 0f), 18, TextAnchor.MiddleLeft, 520f);
             info[s].rectTransform.sizeDelta = new Vector2(520f, 72f);
@@ -62,18 +64,18 @@ public class SaveSlotsPanel : MonoBehaviour
             del[s].onClick.AddListener(() => Delete(slot));
             del[s].GetComponentInChildren<Text>().fontSize = 16;
         }
-        SettingsPanel.Button(box, "BACK", new Vector2(0f, -280f), new Vector2(260f, 56f)).onClick.AddListener(Close);
+        SettingsPanel.Button(box, "BACK", new Vector2(0f, -280f - lift), new Vector2(260f, 56f)).onClick.AddListener(Close);
         Refresh();
     }
 
     void Refresh()
     {
-        for (int s = 1; s <= SaveSystem.Slots; s++)
+        for (int s = first; s <= SaveSystem.Slots; s++)
         {
             var d = SaveSystem.Info(s);
             if (d == null)
             {
-                info[s].text = SaveSystem.HasSave(s) ? "<color=#FF6060>Unreadable save</color>" : "<color=#6A7690>Empty slot</color>";
+                info[s].text = SaveSystem.HasSave(s) ? "<color=#FF6060>Unreadable save</color>" : s == SaveSystem.Auto ? "<color=#6A7690>No autosave yet</color>" : "<color=#6A7690>Empty slot</color>";
             }
             else
             {
@@ -94,7 +96,7 @@ public class SaveSlotsPanel : MonoBehaviour
     void Act(int slot)
     {
         if (!saving) { Close(); SaveSystem.LoadGame(slot); return; }
-        if (SaveSystem.HasSave(slot) && confirmOverwrite != slot) { confirmOverwrite = slot; confirmDelete = 0; Refresh(); return; }
+        if (SaveSystem.HasSave(slot) && confirmOverwrite != slot) { confirmOverwrite = slot; confirmDelete = -1; Refresh(); return; }
         SaveSystem.Save(slot);
         Alerts.Show($"Game saved to slot {slot}", Alerts.Good);
         Close();
@@ -103,9 +105,9 @@ public class SaveSlotsPanel : MonoBehaviour
 
     void Delete(int slot)
     {
-        if (confirmDelete != slot) { confirmDelete = slot; confirmOverwrite = 0; Refresh(); return; }
+        if (confirmDelete != slot) { confirmDelete = slot; confirmOverwrite = -1; Refresh(); return; }
         SaveSystem.Delete(slot);
-        confirmDelete = 0;
+        confirmDelete = -1;
         Refresh();
     }
 

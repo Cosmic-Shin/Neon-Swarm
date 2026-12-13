@@ -33,7 +33,6 @@ public class CorpSite : MonoBehaviour
     void Captured(int owner)
     {
         if (!Juice.Seen(transform.position)) return;
-        // Outpost.CaptureFX already does the rings, burst and sky beam
         Juice.Flash(transform.position + Vector3.up * 6f, owner < 0 ? Neutral : Net.ColorOf(owner), 4f, 30f, 0.5f);
         life.Kick(owner < 0 ? -0.8f : 1f);
     }

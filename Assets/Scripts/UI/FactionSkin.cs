@@ -1,8 +1,6 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-// Picks the HUD sprite + cursor set for the player's faction when a match map loads (menus keep the default Hive look).
-// sceneLoaded fires after Awake/OnEnable but before Start, which is where the HUD builds itself.
 public static class FactionSkin
 {
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]

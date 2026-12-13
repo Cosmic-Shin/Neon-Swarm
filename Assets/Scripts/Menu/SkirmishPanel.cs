@@ -113,8 +113,8 @@ public class SkirmishPanel : MonoBehaviour
             faction.onClick.AddListener(() =>
             {
                 var s = seats[seat];
-                if (seat == 0) FactionPicker.Show(transform, s.faction, f => s.faction = f);   // your seat: full picker
-                else s.faction = (s.faction + 1) % Mathf.Max(1, Faction.All.Length);       // AI seats: quick cycle
+                if (seat == 0) FactionPicker.Show(transform, s.faction, f => s.faction = f);
+                else s.faction = (s.faction + 1) % Mathf.Max(1, Faction.All.Length);
             });
             factions[i] = faction;
             var remove = Instantiate(team, row.transform);

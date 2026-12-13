@@ -1,11 +1,6 @@
 using UnityEngine;
 using UnityEngine.AI;
 
-/// <summary>
-/// C&C-style worker: finds ore -> drives there -> mines until full -> returns to the nearest refinery ->
-/// docks and unloads -> credits are added to the ResourceBank -> repeats.
-/// Uses a NavMeshAgent if one is present and on a NavMesh, otherwise drives in a straight line.
-/// </summary>
 public class Harvester : MonoBehaviour
 {
     public enum State { Idle, ToOre, Harvesting, ToRefinery, WaitingForDock, Unloading }
@@ -25,7 +20,7 @@ public class Harvester : MonoBehaviour
     [Header("Debug (read only)")]
     public State state = State.Idle;
     public float cargo;
-    float cargoValue; // cargo weighted by each ore's valueMultiplier
+    float cargoValue;
 
     Animator anim;
     NavMeshAgent agent;
@@ -34,7 +29,7 @@ public class Harvester : MonoBehaviour
     static readonly int SpeedId = Animator.StringToHash("Speed");
 
     public OreNode TargetOre => ore;
-    int Team => TeamEconomy.TeamOf(this); // GD5: whose harvester (refinery, danger check, credits)
+    int Team => TeamEconomy.TeamOf(this);
 
     void Awake()
     {
@@ -63,7 +58,7 @@ public class Harvester : MonoBehaviour
 
     void Update()
     {
-        if (TryGetComponent(out SelectableUnit stunnedUnit) && stunnedUnit.IsStunned) return; // Enemies showed up at our ore: bank what we have, or move to a safer field.
+        if (TryGetComponent(out SelectableUnit stunnedUnit) && stunnedUnit.IsStunned) return;
         if ((state == State.ToOre || state == State.Harvesting) && ore && OreNode.IsDangerous != null && Time.time >= nextDangerCheck)
         {
             nextDangerCheck = Time.time + 0.5f;
@@ -75,7 +70,7 @@ public class Harvester : MonoBehaviour
             case State.Idle:
                 if (!autoHarvest) break;
                 SetSpeed(0);
-                if (Time.time < nextDangerCheck) break; // every ore may be unsafe: don't search every frame
+                if (Time.time < nextDangerCheck) break;
                 nextDangerCheck = Time.time + 0.5f;
                 Decide();
                 break;
@@ -124,17 +119,17 @@ public class Harvester : MonoBehaviour
             case State.Unloading:
                 if (!refinery) { GoRefinery(); break; }
                 timer += Time.deltaTime;
-                float unloadFor = unloadTime * refinery.unloadTimeMultiplier; // GD5: the Core Nexus unloads slowly
+                float unloadFor = unloadTime * refinery.unloadTimeMultiplier;
                 SetCargoVisual(cargo * (1f - timer / unloadFor));
                 if (timer >= unloadFor)
                 {
                     int earned = Mathf.RoundToInt(cargoValue * refinery.creditsPerUnit);
-                    TeamEconomy.Earn(Team, earned); // GD5: single-player AIs earn their own credits
+                    TeamEconomy.Earn(Team, earned);
                     if (Team == 0)
                     {
                         MatchStats.Add(MatchStats.Kind.Earned, earned);
-                        if (TryGetComponent(out HarvestFX fx)) fx.Delivered(earned); // GD5: "+$N" over the refinery
-                        Sfx.At(Snd.Deposit, transform.position, 0.5f); // GD5: a little "ka-ching"
+                        if (TryGetComponent(out HarvestFX fx)) fx.Delivered(earned);
+                        Sfx.At(Snd.Deposit, transform.position, 0.5f);
                     }
                     cargo = 0f; cargoValue = 0f;
                     SetCargoVisual(0f);
@@ -146,7 +141,6 @@ public class Harvester : MonoBehaviour
         }
     }
 
-    // ---------- decisions ----------
     void Decide()
     {
         if (cargo >= capacity * 0.95f) GoRefinery(); else PickOre();
@@ -180,7 +174,6 @@ public class Harvester : MonoBehaviour
         ore = null;
     }
 
-    /// <summary>Player gave a plain move order: stop the harvest loop until ordered back to ore.</summary>
     public void Stop()
     {
         if (refinery) refinery.Release(this);
@@ -192,7 +185,6 @@ public class Harvester : MonoBehaviour
         state = State.Idle;
     }
 
-    /// <summary>Order the harvester to a specific ore patch (e.g. from a right-click).</summary>
     public void OrderHarvest(OreNode target)
     {
         if (!target) return;
@@ -205,7 +197,6 @@ public class Harvester : MonoBehaviour
         state = State.ToOre;
     }
 
-    // ---------- movement ----------
     Vector3 lastDestination = new(float.MaxValue, 0f, 0f);
     void OnEnable() => lastDestination = new Vector3(float.MaxValue, 0f, 0f);
 
@@ -243,10 +234,8 @@ public class Harvester : MonoBehaviour
         if (d.sqrMagnitude > 1e-4f) transform.rotation = Quaternion.LookRotation(d) * Quaternion.Euler(0, modelYawOffset, 0);
     }
 
-    // ---------- visuals ----------
     void SetSpeed(float v) { if (anim) anim.SetFloat(SpeedId, v > 0.05f ? 1f : 0f); }
 
-    // Multiplayer: the owner publishes these; other PCs replay them with ShowRemote.
     static readonly string[] AnimStates = { "Idle", "Harvest", "Unload" };
     public int AnimIndex { get; private set; }
     public float CargoFraction { get; private set; }

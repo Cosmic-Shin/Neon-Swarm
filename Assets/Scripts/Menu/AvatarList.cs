@@ -4,8 +4,8 @@ using UnityEngine.UI;
 [CreateAssetMenu(menuName = "RTS/Avatar List", fileName = "Avatars")]
 public class AvatarList : ScriptableObject
 {
-    public Sprite[] sprites;   // the Hive
-    public Sprite[] aegis;     // Aegis Corp
+    public Sprite[] sprites;
+    public Sprite[] aegis;
 
     static AvatarList list;
     static Sprite circle;
@@ -22,7 +22,6 @@ public class AvatarList : ScriptableObject
         }
     }
 
-    /// <summary>Avatars grouped by faction for the picker tabs.</summary>
     public static (FactionId faction, Sprite[] sprites)[] Groups =>
         List == null ? new (FactionId, Sprite[])[0] : new[] { (FactionId.Hive, List.sprites ?? new Sprite[0]), (FactionId.Aegis, List.aegis ?? new Sprite[0]) };
 
